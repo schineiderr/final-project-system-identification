@@ -1,0 +1,625 @@
+%===============================================================================
+% Artigo final - Identificacao de Sistemas (PPGEE/UFES, 2026/02)
+% Compilar: pdflatex -> bibtex -> pdflatex -> pdflatex
+%===============================================================================
+\PassOptionsToPackage{hyphens}{url}  % permite quebrar URLs nos hifens
+\documentclass[a4paper]{ifacconf}
+
+\usepackage{graphicx,amsmath,amssymb,url}
+\usepackage[round]{natbib}      % exigido pelo ifacconf.bst (citacoes autor-ano)
+
+% ===============================================================
+% Idioma do manuscrito: 0 = ingles, 1 = portugues
+% (em portugues o template exige Abstract + Resumo e Keywords + Palavras-chave)
+\def\portugues{1}
+% ===============================================================
+\ifx\portugues\undefined
+\def\portugues{0}
+\fi
+
+\if\portugues0
+   \usepackage[english]{babel}
+\else
+   \usepackage[spanish,brazil,english]{babel}
+\fi
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{ae}
+\usepackage{icomma}             % virgula decimal em modo matematico: $0,948$
+
+\graphicspath{{figs/}}
+
+\begin{document}
+
+\selectlanguage{brazil}
+
+\begin{frontmatter}
+
+\title{Identificação de Modelos de Movimento e de Ruído a partir de Dados
+para Fusão de Odometria por Filtro de Kalman em Robôs Móveis}
+
+\author{Samuel Schineider Bucher}
+
+\address{Programa de Pós-Graduação em Engenharia Elétrica (PPGEE),
+Universidade Federal do Espírito Santo (UFES), Vitória, ES, Brasil
+(e-mail: samuel.bucher@edu.ufes.br).}
+
+\selectlanguage{english}
+\renewcommand{\abstractname}{{\bf Abstract:~}}
+\begin{abstract}
+Mobile robots used in immersive teleoperation fuse high-rate wheel odometry,
+which accumulates drift, with accurate but low-rate corrections from
+simultaneous localization and mapping (SLAM). The
+extended Kalman filter (EKF) is the standard tool for this fusion, but its
+motion model and noise covariances are usually set by hand. This paper applies basic system identification techniques to
+obtain both from the public NCLT dataset. An autoregressive model with
+exogenous input (ARX) relating the wheel
+speed difference to the yaw rate measured by a fiber-optic gyroscope is
+estimated by least squares, with an additional regressor that captures the
+heading bias caused by unequal wheel diameters, and a scale factor for the
+forward speed is estimated from the displacements between SLAM nodes. The
+residuals of these models are converted into the process noise covariance
+of the filter. On validation data, with one position correction every 18\,s,
+the identified EKF reduces the position root mean square error (RMSE) from
+9.39\,m to 0.98\,m with
+respect to a filter based on nominal kinematics and hand-tuned covariances.
+The accuracy gain comes from the identified motion model, while the
+identified covariance makes the filter consistent, bringing the mean
+normalized innovation squared from 7.62 to 2.95, close to its expected value
+of 2.
+
+\vskip 1mm
+\selectlanguage{brazil}
+{\noindent \bf Resumo}: Robôs móveis usados em teleoperação imersiva fundem
+a odometria das rodas, de alta taxa mas sujeita a deriva, com correções de
+localização e mapeamento simultâneos (SLAM), precisas mas de baixa taxa. O filtro de Kalman estendido (EKF) é a
+ferramenta usual para essa fusão, mas seu modelo de movimento e suas
+covariâncias de ruído costumam ser arbitrados. Este artigo aplica técnicas básicas de identificação de
+sistemas para obter ambos a partir da base de dados pública NCLT. Um modelo
+autorregressivo com entrada exógena (ARX) que relaciona a diferença de velocidade das rodas à taxa de guinada
+medida por um giroscópio de fibra óptica é estimado por mínimos quadrados,
+com um regressor adicional que captura o viés de rumo causado por rodas de
+diâmetros diferentes, e um fator de escala para a velocidade de avanço é
+estimado a partir dos deslocamentos entre os nós do SLAM. Os resíduos desses
+modelos são convertidos na covariância do ruído de processo do filtro. Em
+dados de validação, com uma correção de posição a cada 18\,s, o EKF
+identificado reduz a raiz do erro quadrático médio (RMSE) de posição de
+9,39\,m para
+0,98\,m em relação a um filtro baseado na cinemática nominal e em
+covariâncias ajustadas manualmente. O ganho de precisão vem do modelo de
+movimento identificado, enquanto a covariância identificada torna o filtro
+consistente, levando a média da inovação quadrática normalizada de 7,62 para
+2,95, próxima do valor esperado de 2.
+\end{abstract}
+
+\selectlanguage{english}
+
+\begin{keyword}
+System identification; least squares; ARX models; extended Kalman filter;
+odometry; sensor fusion; residual analysis; mobile robots.
+
+\vskip 1mm
+\selectlanguage{brazil}
+{\noindent\it Palavras-chaves:} Identificação de sistemas; mínimos
+quadrados; modelos ARX; filtro de Kalman estendido; odometria; fusão
+sensorial; análise de resíduos; robôs móveis.
+\end{keyword}
+
+\selectlanguage{brazil}
+
+\end{frontmatter}
+
+%===============================================================================
+\section{Introdução}
+%===============================================================================
+
+Robôs móveis usados em teleoperação imersiva estimam sua pose fundindo a
+odometria de alta taxa, que acumula deriva, com correções de localização e
+mapeamento simultâneos (SLAM, do inglês \emph{Simultaneous Localization and
+Mapping}), precisas, porém de baixa taxa. No trabalho de
+\citet{vieira2025}, essa fusão usa regras empíricas de atualização,
+escolhidas para evitar saltos visuais no gêmeo digital apresentado ao
+operador. O filtro de Kalman~\citep{kalman1960} é a ferramenta padrão para
+essa fusão, mas depende de modelos de movimento e de ruído que normalmente
+são arbitrados. Esses modelos podem ser obtidos a partir de dados com as
+técnicas de identificação de sistemas~\citep{ljung1999,aguirre2007}.
+
+A odometria das rodas integra as velocidades das rodas por meio do modelo
+cinemático da plataforma. Seus erros costumam ser divididos em não
+sistemáticos, como escorregamentos e irregularidades do piso, e
+sistemáticos, causados pelo conhecimento imperfeito dos parâmetros
+geométricos. \citet{borenstein1996} mostraram que dois erros sistemáticos
+predominam em robôs de tração diferencial: a incerteza na distância efetiva
+entre as rodas e a diferença entre os diâmetros das duas rodas, e propuseram
+um procedimento de calibração baseado em trajetórias quadradas fechadas.
+Como os erros de rumo são integrados duas vezes até se tornarem erros de
+posição, pequenos vieses na taxa de guinada estimada geram rapidamente
+grandes derivas de posição.
+
+Em robótica probabilística, a odometria é usada na etapa de predição de um
+filtro bayesiano e as medidas absolutas na etapa de correção, sendo o filtro
+de Kalman estendido (EKF, do inglês \emph{Extended Kalman Filter}) a
+implementação mais comum para a cinemática não linear de robôs
+móveis~\citep{thrun2005probabilistic}. Sistemas de SLAM modernos, como o
+RTAB-Map~\citep{labbe2019rtabmap}, fornecem poses precisas, mas a uma taxa
+mais baixa e irregular, o que torna essa fusão necessária em aplicações de
+tempo real. O desempenho do filtro, porém, depende das covariâncias dos
+ruídos de processo e de medição, $Q$ e $R$, frequentemente ajustadas por
+tentativa e erro.
+
+Este trabalho obtém o modelo de movimento e as covariâncias de ruído com as
+ferramentas básicas de identificação de sistemas: mínimos quadrados, escolha
+da estrutura do modelo e análise de resíduos. Usando a base de dados pública
+NCLT~\citep{carlevaris2016nclt}, estimam-se por mínimos quadrados um modelo
+autorregressivo com entrada exógena (ARX, do inglês \emph{AutoRegressive with
+eXogenous input}) que relaciona as velocidades das rodas
+(entrada) à taxa de guinada medida por um giroscópio de fibra óptica (saída)
+e um fator de escala para a velocidade de avanço. Os resíduos desses modelos
+fornecem a covariância do ruído de processo de um EKF que funde a odometria
+das rodas com correções de posição do SLAM a baixa taxa. O filtro
+identificado é comparado a um filtro baseado na cinemática nominal e em
+covariâncias ajustadas manualmente, em termos do erro de posição e da
+consistência da sua sequência de inovação.
+
+A Seção~\ref{sec:data} descreve a base de dados e uma limitação da sua
+trajetória de referência; a Seção~\ref{sec:method} apresenta a metodologia;
+as Seções~\ref{sec:results} e~\ref{sec:discussion} apresentam e discutem os
+resultados; e a Seção~\ref{sec:conclusion} conclui o artigo.
+
+%===============================================================================
+\section{Base de Dados e Formulação do Problema}\label{sec:data}
+%===============================================================================
+
+\subsection{Base de Dados: NCLT}
+
+A base de dados \emph{University of Michigan North Campus Long-Term}
+(NCLT)~\citep{carlevaris2016nclt} contém 27 sessões gravadas com uma
+plataforma robótica Segway de duas rodas no campus da universidade, com
+duração média de 1,3\,h e percurso médio de 5,5\,km por sessão. Este
+trabalho usa a sessão de 08/01/2012 (93\,min) e três dos seus sinais: as
+velocidades das rodas esquerda e direita, $v^L$ e $v^R$, registradas a cerca
+de 42\,Hz com amostragem irregular; o rumo de um giroscópio de fibra óptica
+(FOG) de eixo único da KVH, a cerca de 95\,Hz; e a pose de referência. A
+velocidade média de avanço nessa sessão é de 1,15\,m/s, com desvio padrão de
+0,48\,m/s. Todos os sinais foram reamostrados numa grade uniforme com
+$T_s = 50$\,ms, calculando a média das velocidades das rodas em cada
+intervalo por meio da sua integral acumulada. Os primeiros dois terços da
+sessão (62\,min) são usados para estimação e o terço final (31\,min) para
+validação.
+
+\subsection{Trajetória de Referência}
+
+A pose de referência do NCLT foi gerada com um grafo de poses de SLAM e
+depois interpolada com odometria até uma taxa de aproximadamente 100\,Hz. Os
+nós do grafo, cujos instantes são dados no arquivo de covariâncias de cada
+sessão, estão separados por 3,6\,s (mediana), isto é, cerca de 0,28\,Hz.
+Entre dois nós, portanto, a referência depende dos próprios sensores do
+robô.
+
+Uma análise exploratória confirmou essa dependência
+(Figura~\ref{fig:coherence}). A taxa de guinada derivada da referência é
+praticamente o sinal do giroscópio: correlação de 0,99 e coerência próxima
+de um até vários hertz. A velocidade de avanço derivada da referência tem
+correlação de 0,995 com a velocidade das rodas e atraso nulo, de modo que
+seu conteúdo acima da taxa dos nós não pode ser distinguido da própria
+interpolação. Um modelo dinâmico com a velocidade da referência como saída
+arriscaria identificar a própria interpolação.
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=8.4cm]{explorar_coerencia.pdf}
+\caption{Coerência entre os sensores do robô e a trajetória de referência. A
+linha tracejada marca a taxa dos nós do SLAM.}
+\label{fig:coherence}
+\end{center}
+\end{figure}
+
+Por isso, o movimento de rotação é identificado contra o giroscópio, um sensor de alta qualidade independente
+das rodas, na taxa completa de 20\,Hz. O movimento de translação é
+identificado apenas nos nós do SLAM, onde a referência é independente. Os
+mesmos nós são usados para corrigir e para avaliar o filtro.
+
+\subsection{Modelo Cinemático Nominal}
+
+O robô é descrito pelo modelo de uniciclo em tempo discreto
+\begin{equation}\label{eq:unicycle}
+\begin{aligned}
+x_{k+1} &= x_k + T_s\, v_k \cos\theta_k, \\
+y_{k+1} &= y_k + T_s\, v_k \sin\theta_k, \\
+\theta_{k+1} &= \theta_k + T_s\, \omega_k,
+\end{aligned}
+\end{equation}
+em que $(x_k, y_k)$ é a posição, $\theta_k$ o rumo, $v_k$ a velocidade de
+avanço e $\omega_k$ a taxa de guinada. No modelo nominal essas entradas vêm
+diretamente das rodas,
+\begin{equation}\label{eq:nominal}
+v_k = \frac{v^R_k + v^L_k}{2}, \qquad
+\omega_k = -\frac{\Delta v_k}{b}, \qquad \Delta v_k = v^R_k - v^L_k,
+\end{equation}
+em que $b$ é a bitola, isto é, a distância efetiva entre as rodas, e o
+sinal negativo decorre da convenção de eixos da base de dados, cujo eixo
+vertical aponta para baixo.
+
+%===============================================================================
+\section{Metodologia}\label{sec:method}
+%===============================================================================
+
+\subsection{Modelo da Taxa de Guinada}
+
+A taxa de guinada $\omega_k$ medida pelo giroscópio é modelada como
+\begin{equation}\label{eq:arx}
+A(q^{-1})\,\omega_k = B(q^{-1})\,q^{-n_k}\,\Delta v_k + d\, v_k + e_k,
+\end{equation}
+em que $q^{-1}$ é o operador de atraso,
+$A(q^{-1}) = 1 + a_1 q^{-1} + \dots + a_{n_a} q^{-n_a}$,
+$B(q^{-1}) = b_1 + b_2 q^{-1} + \dots + b_{n_b} q^{-n_b+1}$,
+$n_k$ é o atraso de transporte da entrada e $e_k$ é o erro de equação. O
+termo $d\,v_k$ modela o efeito de rodas com diâmetros diferentes, que fazem
+a odometria perceber uma rotação proporcional à velocidade de
+avanço~\citep{borenstein1996}. A necessidade desse termo foi detectada
+durante a análise: sem ele, o rumo integrado a partir das rodas derivava em
+média cerca de $-0,07$\,rad entre nós consecutivos do SLAM.
+
+Escrevendo \eqref{eq:arx} na forma de regressão,
+$\omega_k = \varphi_k^T\theta + e_k$, com
+\begin{multline}
+\varphi_k = [-\omega_{k-1}, \dots, -\omega_{k-n_a},\\
+\Delta v_{k-n_k}, \dots, \Delta v_{k-n_k-n_b+1},\, v_k]^T,
+\end{multline}
+e empilhando as $N$ amostras de estimação em $Y$ e $\Phi$, a estimativa de
+mínimos quadrados é~\citep{ljung1999,aguirre2007}
+\begin{equation}\label{eq:ls}
+\hat\theta = (\Phi^T\Phi)^{-1}\Phi^T Y .
+\end{equation}
+
+Foram estimadas todas as estruturas com $n_a \in \{0, \dots, 3\}$,
+$n_b \in \{1, 2, 3\}$ e $n_k \in \{0, 1\}$. Cada modelo foi avaliado nos dados
+de validação pelo índice de ajuste
+\begin{equation}\label{eq:fit}
+\text{ajuste} = 100\left(1 - \frac{\|\omega - \hat\omega\|}
+{\|\omega - \bar\omega\|}\right)\%,
+\end{equation}
+tanto na predição um passo à frente, que usa as saídas passadas medidas,
+quanto na simulação livre, que usa apenas as entradas e as próprias saídas
+passadas do modelo. Como o filtro não tem acesso ao giroscópio, ele usa o
+modelo em simulação; por isso o critério de escolha é o ajuste em simulação,
+escolhendo-se o modelo com menos parâmetros entre aqueles a menos de 0,5
+ponto percentual do melhor. O critério de informação de Akaike (AIC),
+calculado nos dados de estimação, também é apresentado. O modelo escolhido é
+validado pela autocorrelação dos seus resíduos e pela correlação cruzada
+destes com a entrada, com bandas de confiança de 95\%,
+$\pm 1,96/\sqrt{N}$.
+
+\subsection{Fator de Escala da Velocidade}
+
+A velocidade de avanço é modelada como $v_k = k_v\,(v^R_k + v^L_k)/2$. Como
+a velocidade da referência só é confiável nos nós do SLAM, $k_v$ é estimado
+a partir dos deslocamentos entre nós consecutivos $i$ e $i+1$. O
+deslocamento previsto pelas rodas, $\mathbf{d}^{w}_i$, é obtido integrando a
+velocidade das rodas ao longo do rumo da referência, que entre os nós segue
+o giroscópio e é, portanto, independente das rodas. Sendo
+$\mathbf{d}^{r}_i$ o deslocamento entre os nós, a estimativa de mínimos
+quadrados é
+\begin{equation}\label{eq:kv}
+\hat k_v = \frac{\sum_i \mathbf{d}^{w\,T}_i\,\mathbf{d}^{r}_i}
+{\sum_i \mathbf{d}^{w\,T}_i\,\mathbf{d}^{w}_i}.
+\end{equation}
+
+\subsection{Covariâncias de Ruído a partir dos Resíduos}
+
+Se um ruído branco de variância $\sigma^2$ perturba a velocidade (ou a taxa
+de guinada) a cada passo $T_s$, o erro que ele acumula na posição (ou no
+rumo) ao longo de um intervalo $\Delta T_i$ tem variância
+$\sigma^2 T_s \Delta T_i$. Invertendo essa relação com os resíduos $r_i$ dos
+modelos nos intervalos entre os nós do SLAM, obtém-se
+\begin{equation}\label{eq:sigma}
+\hat\sigma^2 = \frac{1}{M}\sum_{i=1}^{M} \frac{r_i^2}{T_s\,\Delta T_i},
+\end{equation}
+em que $M$ é o número de intervalos nos dados de estimação. Para a
+velocidade, $r_i$ é o resíduo de \eqref{eq:kv} em cada eixo; para a taxa de
+guinada, é a diferença entre a variação de rumo da referência e a integral
+da saída simulada do ARX no intervalo. A covariância do ruído de processo é
+$Q = \mathrm{diag}(\hat\sigma_v^2, \hat\sigma_\omega^2)$. A covariância do
+ruído de medição $R$ é a média das covariâncias de posição que a base de
+dados fornece para os nós do SLAM.
+
+\subsection{Filtro de Kalman Estendido}
+
+O estado é $\mathbf{x}_k = [x_k\ y_k\ \theta_k]^T$ e a etapa de predição usa
+\eqref{eq:unicycle}, com $v_k$ e $\omega_k$ dados pelos modelos. A única não
+linearidade é a dependência do rumo, de modo que a covariância é propagada
+com as jacobianas
+\begin{equation}\label{eq:jacobian}
+F_k = \begin{bmatrix} 1 & 0 & -T_s v_k \sin\theta_k \\
+0 & 1 & T_s v_k \cos\theta_k \\ 0 & 0 & 1 \end{bmatrix}, \quad
+G_k = \begin{bmatrix} T_s \cos\theta_k & 0 \\ T_s \sin\theta_k & 0 \\
+0 & T_s \end{bmatrix},
+\end{equation}
+como $P_{k|k-1} = F_k P_{k-1} F_k^T + G_k Q G_k^T$. A etapa de correção usa
+a posição dos nós do SLAM, $\mathbf{z}_i = [x_i\ y_i]^T$, com a matriz de
+medição linear $H = [I_2\ \ 0]$, a inovação
+$\boldsymbol{\nu}_i = \mathbf{z}_i - H\hat{\mathbf{x}}$, sua covariância
+$S_i = H P H^T + R$ e o ganho
+$K_i = P H^T S_i^{-1}$~\citep{thrun2005probabilistic}.
+
+Apenas um a cada cinco nós (cerca de um a cada 18\,s) é usado para correção;
+os demais são usados para avaliação. Dois filtros são comparados: o EKF
+\emph{nominal} usa \eqref{eq:nominal} com $k_v = 1$, a bitola $b$ ajustada
+por mínimos quadrados sem os termos dinâmicos e de viés, e um $Q$ ajustado
+manualmente com $\sigma_v = 0,10$\,m/s e $\sigma_\omega = 0,05$\,rad/s; o
+EKF \emph{identificado} usa o modelo ARX, $\hat k_v$ e o $Q$ de
+\eqref{eq:sigma}. Ambos usam o mesmo $R$ e o mesmo estado inicial, tomado
+do primeiro nó dos dados de validação.
+
+\subsection{Avaliação}
+
+A precisão é medida pela raiz do erro quadrático médio (RMSE, do inglês
+\emph{Root Mean Square Error}) da posição nos nós de teste, que o filtro
+nunca vê. A consistência é avaliada pela inovação quadrática normalizada
+(NIS), $\epsilon_i = \boldsymbol{\nu}_i^T S_i^{-1}\boldsymbol{\nu}_i$: se $Q$
+e $R$ descrevem os erros reais, $\epsilon_i$ segue uma distribuição
+qui-quadrado com dois graus de liberdade e sua média é 2. Valores muito
+maiores que 2 indicam que o filtro está otimista demais, e valores muito
+menores, que está conservador demais~\citep{barshalom2001}. Além disso, a
+inovação normalizada de um filtro bem ajustado deve ser uma sequência
+branca~\citep{mehra1970}, o que é verificado pela sua autocorrelação.
+
+%===============================================================================
+\section{Resultados}\label{sec:results}
+%===============================================================================
+
+\subsection{Modelo da Taxa de Guinada}
+
+A Tabela~\ref{tb:orders} resume a escolha da estrutura. O AIC e o ajuste da
+predição um passo à frente melhoram continuamente à medida que termos
+autorregressivos são acrescentados, chegando a 75\% para $n_a = 3$. Em
+simulação livre, porém, os modelos com $n_a > 0$ são piores que os modelos
+de resposta ao impulso finita (FIR), com $n_a = 0$, e os modelos com atraso
+$n_k = 1$ são piores que os com $n_k = 0$ (58,0\% contra 68,1\% para
+$n_b = 3$), indicando que o
+giroscópio responde dentro do mesmo intervalo de 50\,ms. A estrutura
+escolhida é $n_a = 0$, $n_b = 3$, $n_k = 0$, com 68,1\% de ajuste em
+simulação nos dados de validação, contra 63,3\% do modelo de uniciclo
+nominal.
+
+\begin{table}[hb]
+\begin{center}
+\caption{Escolha da estrutura do modelo da taxa de guinada (ajuste nos
+dados de validação; AIC nos dados de estimação).}\label{tb:orders}
+\begin{tabular}{cccrcc}
+$n_a$ & $n_b$ & $n_k$ & AIC & Ajuste 1 passo & Ajuste sim. \\\hline
+0 & 1 & 0 & $-422\,397$ & 64,7\% & 64,7\% \\
+0 & 2 & 0 & $-430\,789$ & 66,4\% & 66,4\% \\
+\textbf{0} & \textbf{3} & \textbf{0} & $-440\,307$ & 68,1\% & \textbf{68,1\%} \\
+0 & 3 & 1 & $-397\,641$ & 58,0\% & 58,0\% \\
+1 & 2 & 0 & $-461\,342$ & 72,0\% & 65,8\% \\
+2 & 2 & 0 & $-476\,666$ & 73,9\% & 66,9\% \\
+3 & 1 & 0 & $-482\,549$ & 75,0\% & 64,4\% \\
+3 & 3 & 0 & $-482\,862$ & 75,1\% & 65,0\% \\\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+Os parâmetros estimados são $b_1 = -2,150$, $b_2 = -0,365$, $b_3 = 0,874$ e
+$d = -0,0129$\,(rad/s)/(m/s). O ganho estático da entrada,
+$\sum b_j = -1,641$, corresponde a uma bitola equivalente de 0,609\,m,
+próxima dos 0,587\,m do modelo nominal. O primeiro coeficiente grande,
+seguido de um terceiro positivo, dá ao modelo um caráter passa-altas: ele
+antecipa as curvas rápidas com mais intensidade que o modelo estático e
+compensa em seguida. A Figura~\ref{fig:arx} mostra um trecho dos dados de
+validação.
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=8.4cm]{arx_validacao.pdf}
+\caption{Taxa de guinada num trecho dos dados de validação: giroscópio,
+uniciclo nominal e modelo identificado (ajuste em simulação entre
+parênteses).}
+\label{fig:arx}
+\end{center}
+\end{figure}
+
+A análise de resíduos do modelo escolhido (Figura~\ref{fig:residuals})
+mostra que os resíduos não são brancos: a autocorrelação no atraso um é
+0,48, e 37 dos primeiros 40 atrasos ficam fora da banda de confiança. A
+autocorrelação oscila com período de cerca de 0,5\,s, e os resíduos também
+são correlacionados com a entrada em atrasos entre 0,4 e 0,5\,s. Parte da
+dinâmica, portanto, não é capturada pelo modelo, ponto discutido na
+Seção~\ref{sec:discussion}.
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=8.4cm]{arx_residuos.pdf}
+\caption{Autocorrelação dos resíduos ($r_{ee}$) e correlação cruzada com a
+entrada ($r_{eu}$), com bandas de confiança de 95\%.}
+\label{fig:residuals}
+\end{center}
+\end{figure}
+
+\subsection{Fator de Escala da Velocidade e Covariâncias}
+
+O fator de escala estimado é $\hat k_v = 0,948$: as rodas superestimam a
+distância percorrida em cerca de 5\%, o que é coerente com a compressão dos
+pneus e com escorregamentos. Aplicando \eqref{eq:sigma} aos resíduos,
+obtêm-se $\hat\sigma_v = 0,209$\,m/s e $\hat\sigma_\omega = 0,081$\,rad/s
+por passo de 50\,ms. Sem o termo de viés $d\,v_k$, o mesmo procedimento
+fornece $\hat\sigma_\omega = 0,176$\,rad/s, mais que o dobro: o viés de rumo
+respondia pela maior parte do erro da odometria. A covariância média de posição dos nós do
+SLAM fornece desvios padrão de 0,085\,m e 0,070\,m em $x$ e $y$.
+
+\subsection{Desempenho do Filtro}
+
+Os dados de validação cobrem 31\,min e 407 nós do SLAM, dos quais 82 são
+usados para correção e 325 para avaliação. A navegação estimada apenas pela
+odometria é inviável nesse horizonte: sem correções, o RMSE de posição é de
+386\,m com o modelo nominal e de 116\,m com o identificado, pois qualquer
+erro residual de rumo cresce sem limite. Com correções, o EKF identificado
+atinge RMSE de posição de 0,98\,m (mediana de 0,52\,m, máximo de 3,35\,m),
+contra 9,39\,m (mediana de 4,37\,m, máximo de 47,42\,m) do EKF nominal. A
+Figura~\ref{fig:ekferror} mostra que a melhora é uniforme ao longo do
+percurso, e a Figura~\ref{fig:traj} mostra o padrão em dente de serra do
+filtro nominal, cujo rumo deriva entre as correções e é puxado de volta a
+cada nó.
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=8.4cm]{ekf_erro.pdf}
+\caption{Erro de posição nos nós de teste ao longo do percurso de
+validação.}
+\label{fig:ekferror}
+\end{center}
+\end{figure}
+
+\begin{figure}
+\begin{center}
+\includegraphics{ekf_trajetoria.pdf}   % tamanho natural (fonte igual as demais)
+\caption{Trajetória de validação: referência, EKF nominal e EKF
+identificado, com os nós do SLAM usados para correção.}
+\label{fig:traj}
+\end{center}
+\end{figure}
+
+Para separar as contribuições do modelo de movimento e da covariância de
+ruído, foram avaliadas as quatro combinações (Tabela~\ref{tb:ekf}). Com o
+$Q$ ajustado manualmente, substituir o modelo nominal pelo identificado
+reduz o RMSE de 9,39\,m para 0,99\,m; com o modelo nominal, substituir o $Q$
+manual pelo identificado o reduz apenas para 5,43\,m. O ganho de precisão,
+portanto, vem principalmente do modelo de movimento. A covariância, por sua
+vez, determina a consistência: com o modelo identificado, o NIS médio passa
+de 7,62 com o $Q$ manual, um filtro otimista demais, para 2,95 com o $Q$
+identificado, próximo do valor esperado de 2. Com o modelo nominal o filtro
+é inconsistente com qualquer dos dois $Q$, pois seus erros são dominados por
+um viés que nenhuma covariância de ruído branco descreve.
+
+\begin{table}[hb]
+\begin{center}
+\caption{RMSE de posição nos nós de teste e NIS médio para as quatro
+combinações de modelo de movimento e covariância do ruído de processo (uma
+correção a cada 18\,s).}\label{tb:ekf}
+\begin{tabular}{llcc}
+Modelo & $Q$ & RMSE (m) & NIS médio \\\hline
+Nominal      & manual       & 9,39 & 1367,3 \\
+Nominal      & identificado & 5,43 & 114,2 \\
+Identificado & manual       & 0,99 & 7,62 \\
+Identificado & identificado & \textbf{0,98} & \textbf{2,95} \\\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+A Tabela~\ref{tb:interval} mostra o efeito do intervalo entre correções. A
+vantagem do filtro identificado é maior quando as correções ficam mais
+espaçadas: com uma correção a cada 7\,s, o EKF identificado é cerca de
+quatro vezes mais preciso, e com correções a cada 18 ou 36\,s, quase dez
+vezes.
+Esse é o regime relevante para sistemas de SLAM, cujas correções podem
+atrasar ou faltar.
+
+\begin{table}[hb]
+\begin{center}
+\caption{RMSE de posição (m) em função do intervalo entre
+correções.}\label{tb:interval}
+\begin{tabular}{ccc}
+Intervalo entre correções & EKF nominal & EKF identificado \\\hline
+$\approx$\,7\,s  & 1,00  & 0,24 \\
+$\approx$\,18\,s & 9,39  & 0,98 \\
+$\approx$\,36\,s & 32,08 & 3,32 \\
+$\approx$\,72\,s & 67,53 & 9,31 \\\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+Por fim, a Figura~\ref{fig:innovation} mostra a autocorrelação da inovação
+normalizada do EKF identificado. Na direção $y$, todos os atrasos ficam
+dentro da banda de 95\% ($\pm 0,22$). Na direção $x$, quatro dos 15 atrasos
+excedem ligeiramente a banda (o maior, 0,27, no atraso 4), indicando um erro
+de variação lenta ao longo de $x$ que o modelo de ruído branco de $Q$ não
+representa completamente.
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=8.4cm]{ekf_inovacao.pdf}
+\caption{Autocorrelação da inovação normalizada do EKF identificado, nas
+direções $x$ e $y$, com a banda de confiança de 95\%.}
+\label{fig:innovation}
+\end{center}
+\end{figure}
+
+%===============================================================================
+\section{Discussão}\label{sec:discussion}
+%===============================================================================
+
+O regressor $d\,v_k$, um único parâmetro que representa os diâmetros
+diferentes das rodas, foi o termo de maior efeito no modelo identificado:
+sem ele, $\hat\sigma_\omega$ sobe de 0,081 para 0,176\,rad/s. A cinemática
+nominal ignora esse erro sistemático, e os resíduos nos nós do SLAM o
+revelaram, indicando o termo que faltava na estrutura do modelo.
+
+A escolha da estrutura também ilustra a polarização do estimador de mínimos
+quadrados. A estrutura ARX supõe que o erro de equação $e_k$ seja branco;
+quando o ruído real é colorido, as estimativas dos coeficientes
+autorregressivos tornam-se
+polarizadas~\citep{soderstrom1989,aguirre2007}. Esses modelos ainda podem
+predizer bem um passo à frente, porque usam as saídas passadas medidas, mas
+se degradam em simulação, onde a polarização se acumula. Isso é coerente com
+a Tabela~\ref{tb:orders}, em que o AIC e o ajuste um passo à frente favorecem
+$n_a = 3$, enquanto o ajuste em simulação favorece $n_a = 0$. Os modelos FIR
+não são afetados por essa polarização, pois seus regressores contêm apenas
+entradas. Como o filtro usa o modelo em simulação, a estrutura FIR foi a
+escolha adequada.
+
+Os resíduos do modelo escolhido não são brancos e apresentam uma oscilação
+de cerca de 0,5\,s, que pode estar relacionada à dinâmica de equilíbrio da
+plataforma de duas rodas. Uma extensão natural seria uma estrutura com
+modelo de ruído explícito, como ARMAX ou erro de saída, ou um estimador não
+polarizado sob ruído colorido, como o de variáveis instrumentais. Para o
+objetivo deste trabalho, o efeito da dinâmica não capturada sobre o filtro é
+pequeno: os erros de taxa de guinada nessa frequência se compensam quando
+integrados no rumo ao longo dos intervalos entre correções.
+
+Duas limitações vêm dos dados. Primeiro, a identificação usa dados de
+operação normal, sem um sinal de excitação projetado: a maior parte da
+energia da velocidade das rodas está abaixo de 0,23\,Hz, e a excitação
+persistente das frequências mais altas não é garantida. Um experimento
+dedicado, com entradas pseudoaleatórias, produziria estimativas mais bem
+condicionadas. Segundo, a trajetória de referência só é independente dos
+sensores do robô nos nós do SLAM, o que obrigou o uso do giroscópio como
+saída do modelo de guinada e restringiu o modelo de velocidade a um fator de
+escala estático. Na plataforma de teleoperação que motiva este
+trabalho~\citep{vieira2025}, o mesmo procedimento poderia ser aplicado com as
+poses do RTAB-Map como referência de baixa taxa e com um experimento de
+excitação projetado para a identificação.
+
+%===============================================================================
+\section{Conclusão}\label{sec:conclusion}
+%===============================================================================
+
+Este artigo aplicou técnicas básicas de identificação de sistemas para
+obter, a partir de dados, o modelo de movimento e a covariância do ruído de
+processo de um EKF que funde a odometria das rodas com correções de SLAM de
+baixa taxa. Um modelo ARX com um termo de viés proporcional à velocidade de
+avanço, estimado por mínimos quadrados contra um giroscópio de fibra óptica,
+e um fator de escala da velocidade, estimado nos nós do SLAM, substituíram a
+cinemática nominal, e seus resíduos forneceram a covariância $Q$. Nos dados
+de validação, o filtro identificado reduziu o RMSE de posição de 9,39\,m
+para 0,98\,m com uma correção a cada 18\,s, com ganhos maiores para
+correções mais espaçadas, e produziu uma sequência de inovação consistente,
+com NIS médio de 2,95. A comparação mostrou que o modelo de movimento
+identificado é responsável pela precisão, e a covariância identificada, pela
+consistência do filtro. Trabalhos futuros incluem estruturas com modelo de
+ruído para tornar os resíduos brancos e a aplicação do procedimento ao robô
+de teleoperação do laboratório, com sinais de excitação projetados.
+
+\bibliography{refs}
+
+\appendix
+%===============================================================================
+\section{Código e dados}\label{app:codigo}
+%===============================================================================
+
+{\sloppy
+O código em Python, as figuras, o arquivo-fonte deste artigo e a
+apresentação estão disponíveis em\newline
+\url{https://github.com/schineiderr/final-project-system-identification}.\par}
+
+\end{document}

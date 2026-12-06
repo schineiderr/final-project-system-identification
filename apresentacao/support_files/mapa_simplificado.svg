@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid meet">
+<defs>
+<style>
+@font-face { font-family: "Ufes Sans"; src: url("fonts/UfesSans-Regular.woff") format("woff"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Ufes Sans"; src: url("fonts/UfesSans-Italic.woff") format("woff"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "Ufes Sans"; src: url("fonts/UfesSans-Bold.woff") format("woff"); font-weight: 700; }
+@font-face { font-family: "Ufes Sans"; src: url("fonts/UfesSans-BoldItalic.woff") format("woff"); font-weight: 700; font-style: italic; }
+text { font-family: "Ufes Sans", "Segoe UI", Roboto, Arial, sans-serif; }
+</style>
+<marker id="m1e7a34" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e7a34"/></marker>
+<marker id="m234379" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#234379"/></marker>
+<marker id="mc2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+<marker id="m6b2c91" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b2c91"/></marker>
+<marker id="m6b6f76" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b6f76"/></marker>
+</defs>
+<rect width="1920" height="1080" fill="#ffffff"/>
+<text x="40" y="48.0" font-size="30" fill="#234379" font-weight="700" text-anchor="start">Mapa do trabalho</text>
+<rect x="290" y="145" width="940" height="805" rx="22" fill="#f2f3f5"/>
+<rect x="600" y="157" width="100" height="30" rx="15" fill="#111"/>
+<text x="650" y="178.0" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Etapa 1</text>
+<text x="714" y="179.0" font-size="21" fill="#3a3d42" font-weight="700" text-anchor="start">IDENTIFICAÇÃO DO MODELO DE MOVIMENTO</text>
+<rect x="1270" y="145" width="350" height="805" rx="22" fill="#f2f3f5"/>
+<rect x="1355" y="157" width="100" height="30" rx="15" fill="#111"/>
+<text x="1405" y="178.0" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Etapa 2</text>
+<text x="1598" y="179.0" font-size="21" fill="#3a3d42" font-weight="700" text-anchor="end">FILTRO (EKF)</text>
+<rect x="330" y="80" width="1270" height="46" rx="10" fill="#dff3e4" stroke="#1e7a34" stroke-width="2.4"/>
+<text x="965.0" y="109.7" font-size="19" fill="#1e7a34" font-weight="700" text-anchor="middle">Velocidades das rodas  ·  entrada dos modelos e do filtro</text>
+<rect x="330" y="978" width="1560" height="50" rx="10" fill="#dff3e4" stroke="#1e7a34" stroke-width="2.4"/>
+<text x="1110.0" y="1009.6" font-size="19" fill="#1e7a34" font-weight="700" text-anchor="middle">Nós do SLAM  ·  posição de referência e sua incerteza</text>
+<rect x="40" y="300" width="210" height="90" rx="10" fill="#dff3e4" stroke="#1e7a34" stroke-width="2.4"/>
+<text x="145.0" y="340.1" font-size="18" fill="#1e7a34" font-weight="700" text-anchor="middle">Giroscópio</text>
+<text x="145.0" y="362.6" font-size="18" fill="#1e7a34" font-weight="400" text-anchor="middle">giro medido</text>
+<rect x="330" y="212" width="150" height="54" rx="10" fill="#fde6d6" stroke="#c2410c" stroke-width="2.4"/>
+<text x="405.0" y="245.3" font-size="18" fill="#c2410c" font-weight="700" text-anchor="middle">Bitola b</text>
+<rect x="330" y="300" width="250" height="90" rx="10" fill="#e3e9f5" stroke="#234379" stroke-width="2.4"/>
+<text x="455.0" y="328.8" font-size="18" fill="#234379" font-weight="700" text-anchor="middle">Modelo nominal</text>
+<text x="455.0" y="351.3" font-size="18" fill="#234379" font-weight="400" text-anchor="middle">robô diferencial</text>
+<text x="455.0" y="373.8" font-size="18" fill="#234379" font-weight="400" text-anchor="middle">(base de comparação)</text>
+<rect x="720" y="300" width="170" height="90" rx="10" fill="#fde6d6" stroke="#c2410c" stroke-width="2.4"/>
+<text x="805.0" y="328.8" font-size="18" fill="#c2410c" font-weight="700" text-anchor="middle">Viés d</text>
+<text x="805.0" y="351.3" font-size="18" fill="#c2410c" font-weight="400" text-anchor="middle">rodas com raios</text>
+<text x="805.0" y="373.8" font-size="18" fill="#c2410c" font-weight="400" text-anchor="middle">diferentes</text>
+<rect x="945" y="252" width="260" height="380" rx="14" fill="#ffffff" stroke="#234379" stroke-width="2" stroke-dasharray="4 4"/>
+<text x="1075.0" y="278.0" font-size="17" fill="#234379" font-weight="700" text-anchor="middle">Modelo de movimento</text>
+<text x="1075.0" y="297.6" font-size="17" fill="#234379" font-weight="700" text-anchor="middle">identificado</text>
+<rect x="963" y="310" width="224" height="80" rx="10" fill="#e3e9f5" stroke="#234379" stroke-width="2.4"/>
+<text x="1075.0" y="334.7" font-size="17" fill="#234379" font-weight="700" text-anchor="middle">ARX de giro</text>
+<text x="1075.0" y="355.9" font-size="17" fill="#234379" font-weight="400" text-anchor="middle">rodas atuais e</text>
+<text x="1075.0" y="377.2" font-size="17" fill="#234379" font-weight="400" text-anchor="middle">passadas + viés</text>
+<rect x="963" y="525" width="224" height="90" rx="10" fill="#e3e9f5" stroke="#234379" stroke-width="2.4"/>
+<text x="1075.0" y="554.7" font-size="17" fill="#234379" font-weight="700" text-anchor="middle">Modelo de avanço</text>
+<text x="1075.0" y="576.0" font-size="17" fill="#234379" font-weight="400" text-anchor="middle">rodas × fator de</text>
+<text x="1075.0" y="597.2" font-size="17" fill="#234379" font-weight="400" text-anchor="middle">escala</text>
+<rect x="720" y="532" width="170" height="76" rx="10" fill="#fde6d6" stroke="#c2410c" stroke-width="2.4"/>
+<text x="805.0" y="565.0" font-size="18" fill="#c2410c" font-weight="700" text-anchor="middle">Fator de</text>
+<text x="805.0" y="587.5" font-size="18" fill="#c2410c" font-weight="700" text-anchor="middle">escala k_v</text>
+<path d="M250,345.0 L328,345.0" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<path d="M400,266 L400,298" fill="none" stroke="#c2410c" stroke-width="2.6" marker-end="url(#mc2410c)"/>
+<text x="410" y="289.0" font-size="15" fill="#6b6f76" font-weight="700" text-anchor="start" font-style="italic">mínimos quadrados</text>
+<path d="M580,345.0 L718,345.0" fill="none" stroke="#234379" stroke-width="2.6" marker-end="url(#m234379)"/>
+<text x="649" y="293.0" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">resíduos nos nós:</text>
+<text x="649" y="309.8" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">erro sempre do</text>
+<text x="649" y="326.6" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">mesmo lado</text>
+<path d="M890,350.0 L961,350.0" fill="none" stroke="#c2410c" stroke-width="2.6" marker-end="url(#mc2410c)"/>
+<text x="918" y="318.0" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">novo</text>
+<text x="918" y="334.8" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">termo</text>
+<path d="M145,390 L145,430 L1075.0,430 L1075.0,392" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<text x="540" y="422.0" font-size="14" fill="#1e7a34" font-weight="700" text-anchor="middle" font-style="italic">o giroscópio é a saída que os modelos de giro devem reproduzir</text>
+<text x="1075.0" y="470.0" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">estrutura escolhida</text>
+<text x="1075.0" y="486.8" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">por simulação livre</text>
+<text x="1075.0" y="503.6" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">e validada</text>
+<path d="M560,126 L560,298" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<path d="M1150,126 L1150,250" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<path d="M890,570 L961,570" fill="none" stroke="#c2410c" stroke-width="2.6" marker-end="url(#mc2410c)"/>
+<path d="M690,976 L690,570 L718,570" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<text x="680" y="760.0" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="end" font-style="italic">mínimos</text>
+<text x="680" y="776.8" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="end" font-style="italic">quadrados</text>
+<text x="680" y="793.6" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="end" font-style="italic">nos nós</text>
+<rect x="720" y="700" width="170" height="80" rx="10" fill="#fde6d6" stroke="#c2410c" stroke-width="2.4"/>
+<text x="805.0" y="735.3" font-size="17" fill="#c2410c" font-weight="700" text-anchor="middle">Covariância Q</text>
+<text x="805.0" y="756.6" font-size="17" fill="#c2410c" font-weight="400" text-anchor="middle">erro do modelo</text>
+<rect x="963" y="820" width="224" height="80" rx="10" fill="#fde6d6" stroke="#c2410c" stroke-width="2.4"/>
+<text x="1075.0" y="855.3" font-size="17" fill="#c2410c" font-weight="700" text-anchor="middle">Covariância R</text>
+<text x="1075.0" y="876.6" font-size="17" fill="#c2410c" font-weight="400" text-anchor="middle">incerteza do SLAM</text>
+<path d="M1000,632 L1000,668 L805,668 L805,698" fill="none" stroke="#234379" stroke-width="2.6" marker-end="url(#m234379)"/>
+<text x="905" y="660.0" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">resíduos entre nós</text>
+<path d="M1075,976 L1075,902" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<text x="1085" y="945.0" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="start" font-style="italic">fornecida pela base</text>
+<rect x="330" y="700" width="265" height="200" rx="10" fill="#ffffff" stroke="#6b6f76" stroke-width="2.4" stroke-dasharray="8 6"/>
+<text x="462.5" y="742.2" font-size="17" fill="#6b6f76" font-weight="700" text-anchor="middle">Por que nos nós?</text>
+<text x="462.5" y="763.5" font-size="17" fill="#6b6f76" font-weight="400" text-anchor="middle">entre os nós, a</text>
+<text x="462.5" y="784.7" font-size="17" fill="#6b6f76" font-weight="400" text-anchor="middle">referência foi</text>
+<text x="462.5" y="806.0" font-size="17" fill="#6b6f76" font-weight="400" text-anchor="middle">construída com a</text>
+<text x="462.5" y="827.2" font-size="17" fill="#6b6f76" font-weight="400" text-anchor="middle">própria odometria;</text>
+<text x="462.5" y="848.5" font-size="17" fill="#6b6f76" font-weight="400" text-anchor="middle">só nos nós ela é</text>
+<text x="462.5" y="869.7" font-size="17" fill="#6b6f76" font-weight="400" text-anchor="middle">independente</text>
+<rect x="1300" y="300" width="290" height="100" rx="10" fill="#e3e9f5" stroke="#234379" stroke-width="2.4"/>
+<text x="1445.0" y="333.8" font-size="18" fill="#234379" font-weight="700" text-anchor="middle">Predição</text>
+<text x="1445.0" y="356.3" font-size="18" fill="#234379" font-weight="400" text-anchor="middle">a posição avança;</text>
+<text x="1445.0" y="378.8" font-size="18" fill="#234379" font-weight="400" text-anchor="middle">a incerteza cresce</text>
+<rect x="1300" y="620" width="290" height="110" rx="10" fill="#e3e9f5" stroke="#234379" stroke-width="2.4"/>
+<text x="1445.0" y="658.8" font-size="18" fill="#234379" font-weight="700" text-anchor="middle">Correção</text>
+<text x="1445.0" y="681.3" font-size="18" fill="#234379" font-weight="400" text-anchor="middle">média ponderada pelas</text>
+<text x="1445.0" y="703.8" font-size="18" fill="#234379" font-weight="400" text-anchor="middle">incertezas</text>
+<path d="M1330,126 L1330,298" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<text x="1338" y="220.0" font-size="14" fill="#1e7a34" font-weight="700" text-anchor="start" font-style="italic">rodas</text>
+<path d="M1205,345 L1298,345" fill="none" stroke="#234379" stroke-width="2.6" marker-end="url(#m234379)"/>
+<text x="1250" y="336.0" font-size="14" fill="#234379" font-weight="700" text-anchor="middle" font-style="italic">modelo</text>
+<path d="M890,740 L1250,740 L1250,380 L1298,380" fill="none" stroke="#c2410c" stroke-width="2.6" marker-end="url(#mc2410c)"/>
+<text x="1242" y="560.0" font-size="16" fill="#c2410c" font-weight="700" text-anchor="end" font-style="italic">Q</text>
+<path d="M1187,860 L1262,860 L1262,690 L1298,690" fill="none" stroke="#c2410c" stroke-width="2.6" marker-end="url(#mc2410c)"/>
+<text x="1270" y="800.0" font-size="16" fill="#c2410c" font-weight="700" text-anchor="start" font-style="italic">R</text>
+<path d="M1445,976 L1445,732" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<text x="1453" y="900.0" font-size="14" fill="#1e7a34" font-weight="700" text-anchor="start" font-style="italic">posição do nó</text>
+<text x="1453" y="916.8" font-size="14" fill="#1e7a34" font-weight="700" text-anchor="start" font-style="italic">(1 a cada 5)</text>
+<path d="M1380,400 L1380,618" fill="none" stroke="#234379" stroke-width="2.6" marker-end="url(#m234379)"/>
+<text x="1372" y="510.0" font-size="14" fill="#234379" font-weight="700" text-anchor="end" font-style="italic">chega</text>
+<text x="1372" y="526.8" font-size="14" fill="#234379" font-weight="700" text-anchor="end" font-style="italic">um nó</text>
+<path d="M1530,620 L1530,402" fill="none" stroke="#234379" stroke-width="2.6" marker-end="url(#m234379)"/>
+<text x="1538" y="500.0" font-size="14" fill="#234379" font-weight="700" text-anchor="start" font-style="italic">estado</text>
+<text x="1538" y="516.8" font-size="14" fill="#234379" font-weight="700" text-anchor="start" font-style="italic">corrigido</text>
+<rect x="1680" y="615" width="200" height="120" rx="10" fill="#efe4f6" stroke="#6b2c91" stroke-width="2.4"/>
+<text x="1780.0" y="670.0" font-size="18" fill="#6b2c91" font-weight="700" text-anchor="middle">Posição estimada</text>
+<text x="1780.0" y="692.5" font-size="18" fill="#6b2c91" font-weight="400" text-anchor="middle">e sua incerteza</text>
+<path d="M1590,675 L1678,675" fill="none" stroke="#6b2c91" stroke-width="2.6" marker-end="url(#m6b2c91)"/>
+<rect x="1660" y="765" width="230" height="185" rx="22" fill="#f2f3f5"/>
+<rect x="1682" y="777" width="100" height="30" rx="15" fill="#111"/>
+<text x="1732" y="798.0" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Etapa 3</text>
+<text x="1796" y="799.0" font-size="21" fill="#3a3d42" font-weight="700" text-anchor="start"></text>
+<rect x="1680" y="812" width="200" height="124" rx="10" fill="#efe4f6" stroke="#6b2c91" stroke-width="2.4"/>
+<text x="1780.0" y="849.6" font-size="16" fill="#6b2c91" font-weight="700" text-anchor="middle">Avaliação</text>
+<text x="1780.0" y="869.6" font-size="16" fill="#6b2c91" font-weight="400" text-anchor="middle">nominal × identificado</text>
+<text x="1780.0" y="889.6" font-size="16" fill="#6b2c91" font-weight="400" text-anchor="middle">precisão (RMSE)</text>
+<text x="1780.0" y="909.6" font-size="16" fill="#6b2c91" font-weight="400" text-anchor="middle">consistência (NIS)</text>
+<path d="M1840,735 L1840,810" fill="none" stroke="#6b2c91" stroke-width="2.6" marker-end="url(#m6b2c91)"/>
+<path d="M1860,976 L1860,938" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<text x="1852" y="965.0" font-size="13" fill="#1e7a34" font-weight="700" text-anchor="end" font-style="italic">nós de teste</text>
+<text x="1680" y="160.0" font-size="20" fill="#3a3d42" font-weight="700" text-anchor="start">Legenda</text>
+<rect x="1680" y="182" width="40" height="32" rx="7" fill="#dff3e4" stroke="#1e7a34" stroke-width="2.4"/>
+<text x="1732" y="204.0" font-size="17" fill="#1e7a34" font-weight="700" text-anchor="start">Entrada (dados)</text>
+<rect x="1680" y="234" width="40" height="32" rx="7" fill="#e3e9f5" stroke="#234379" stroke-width="2.4"/>
+<text x="1732" y="256.0" font-size="17" fill="#234379" font-weight="700" text-anchor="start">Modelo</text>
+<rect x="1680" y="286" width="40" height="32" rx="7" fill="#fde6d6" stroke="#c2410c" stroke-width="2.4"/>
+<text x="1732" y="308.0" font-size="17" fill="#c2410c" font-weight="700" text-anchor="start">Parâmetro</text>
+<rect x="1680" y="338" width="40" height="32" rx="7" fill="#efe4f6" stroke="#6b2c91" stroke-width="2.4"/>
+<text x="1732" y="360.0" font-size="17" fill="#6b2c91" font-weight="700" text-anchor="start">Saída</text>
+<text x="1680" y="404.0" font-size="15" fill="#6b6f76" font-weight="400" text-anchor="start" font-style="italic">Texto cinza nas setas:</text>
+<text x="1680" y="422.8" font-size="15" fill="#6b6f76" font-weight="400" text-anchor="start" font-style="italic">como cada parâmetro</text>
+<text x="1680" y="441.5" font-size="15" fill="#6b6f76" font-weight="400" text-anchor="start" font-style="italic">foi obtido</text>
+</svg>

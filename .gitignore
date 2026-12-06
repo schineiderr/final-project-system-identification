@@ -1,0 +1,30 @@
+# Dados de entrada do NCLT
+# Baixe-os do site oficial e coloque em dados/nclt/2012-01-08/ (veja o README.md).
+dados/*
+!dados/LEIA-ME.md
+
+# Arquivos intermediários gerados pelo código
+codigo/modelos.npz
+__pycache__/
+*.pyc
+
+# Arquivos auxiliares da compilação do LaTeX
+artigo/*.aux
+artigo/*.bbl
+artigo/*.blg
+artigo/*.log
+artigo/*.out
+artigo/*.synctex.gz
+artigo/*.fdb_latexmk
+artigo/*.fls
+
+# Figuras do 01_explorar.py que o artigo não usa
+artigo/figs/explorar_nos.pdf
+artigo/figs/explorar_espectro.pdf
+
+# Sistema e editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.ipynb_checkpoints/

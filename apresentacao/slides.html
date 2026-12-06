@@ -1,0 +1,1007 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odometria Identificada</title>
+<!-- KaTeX local (pasta katex/): as fórmulas funcionam sem internet -->
+<link rel="stylesheet" href="support_files/katex/katex.min.css">
+<script defer src="support_files/katex/katex.min.js"></script>
+<script defer src="support_files/katex/contrib/auto-render.min.js"></script>
+<style>
+  @font-face { font-family: "Ufes Sans"; src: url("support_files/fonts/UfesSans-Regular.woff") format("woff"); font-weight: 400; font-style: normal; }
+  @font-face { font-family: "Ufes Sans"; src: url("support_files/fonts/UfesSans-Italic.woff") format("woff"); font-weight: 400; font-style: italic; }
+  @font-face { font-family: "Ufes Sans"; src: url("support_files/fonts/UfesSans-Bold.woff") format("woff"); font-weight: 600 900; font-style: normal; }
+  @font-face { font-family: "Ufes Sans"; src: url("support_files/fonts/UfesSans-BoldItalic.woff") format("woff"); font-weight: 600 900; font-style: italic; }
+  :root {
+    --azul: #234379;
+    --azul-claro: #e9edf5;
+    --azul-medio: #a9b7cf;
+    --laranja: #d53d18;
+    --laranja-claro: #fbe7e1;
+    --ciano: #00adef;
+    --verde: #00702a;
+    --texto: #1d1d1f;
+    --cinza: #5f6368;
+    --cinza-claro: #f3f4f6;
+    --fundo: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #2b2b2b; overflow: hidden;
+    font-family: "Ufes Sans", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--texto); }
+
+  /* Palco fixo 1280x720, escalado para caber na janela */
+  #palco { position: absolute; top: 50%; left: 50%; width: 1280px; height: 720px;
+    transform-origin: center center; }
+  .slide { position: absolute; inset: 0; background: var(--fundo); padding: 44px 64px 50px;
+    display: none; flex-direction: column; overflow: hidden; }
+  .slide.ativo { display: flex; }
+  .slide.alt { background: #f7f9fc; }
+
+  h1 { font-size: 42px; color: var(--azul); margin: 0 0 8px; line-height: 1.2; }
+  h2 { font-size: 31px; color: var(--azul); margin: 0 0 20px; padding-bottom: 8px;
+    border-bottom: 3px solid var(--azul); }
+  h3 { font-size: 22px; color: var(--azul); margin: 0 0 8px; }
+  p, li { font-size: 21px; line-height: 1.42; margin: 0 0 10px; }
+  ul { margin: 0; padding-left: 26px; }
+  li { margin-bottom: 8px; }
+  li::marker { color: var(--azul); }
+  strong { color: var(--azul); }
+  span.lar { color: var(--laranja); font-weight: 600; }
+  .pequeno { font-size: 17px; color: var(--cinza); }
+  .centro { text-align: center; }
+
+  .colunas { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 36px; align-items: center; flex: 1; min-height: 0; }
+  .c-46 { grid-template-columns: minmax(0,0.85fr) minmax(0,1.15fr); }
+  .c-64 { grid-template-columns: minmax(0,1.15fr) minmax(0,0.85fr); }
+  .c-73 { grid-template-columns: minmax(0,1.4fr) minmax(0,0.6fr); }
+  .figura { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
+  .figura img { width: 100%; height: auto; max-height: 500px; object-fit: contain; }
+  .legenda { font-size: 15px; color: var(--cinza); margin-top: 4px; text-align: center; }
+
+  .formula { background: var(--azul-claro); border-radius: 10px; padding: 10px 18px;
+    margin: 6px 0 12px; font-size: 22px; text-align: center; }
+  .caixa { border-left: 6px solid var(--azul); background: var(--azul-claro);
+    padding: 12px 18px; border-radius: 0 10px 10px 0; font-size: 20px; line-height: 1.4; margin-top: 10px; }
+  .kalman1d td:last-child { white-space: nowrap; }
+  .caixa.lar { border-left-color: var(--laranja); background: var(--laranja-claro); color: var(--texto); font-weight: 400; }
+  .cards { display: grid; gap: 18px; }
+  .cards.c3 { grid-template-columns: repeat(3, 1fr); }
+  .cards.c2 { grid-template-columns: repeat(2, 1fr); }
+  .card { background: var(--cinza-claro); border-radius: 12px; padding: 16px 18px; border-top: 5px solid var(--azul); }
+  .card.lar { border-top-color: var(--laranja); }
+  .card.verde { border-top-color: var(--verde); }
+  .card p { font-size: 18px; margin: 0 0 6px; }
+  .card .num { font-size: 40px; font-weight: 700; color: var(--azul); line-height: 1.1; margin: 4px 0; }
+  .card.lar .num { color: var(--laranja); }
+  .folgado .card p, .folgado li { font-size: 21px; }
+  .folgado .card { padding: 20px 22px; }
+  .folgado .cards { gap: 24px; }
+  .folgado .card h3 { font-size: 24px; }
+  .numero-grande { font-size: 64px; font-weight: 700; color: var(--azul); line-height: 1; }
+
+  table { border-collapse: collapse; font-size: 19px; margin: 4px auto; }
+  th, td { padding: 6px 14px; text-align: center; }
+  thead th { border-bottom: 2px solid var(--azul); color: var(--azul); }
+  tbody tr:nth-child(odd) { background: #f5f7fa; }
+  tr.escolhido td { font-weight: 700; color: var(--azul); background: var(--azul-claro); }
+  tr.total td { border-top: 2px solid var(--azul); font-weight: 700; background: #fff; }
+
+  /* Bloco de "laço" (pseudocódigo das contas) */
+  .laco { font-family: Consolas, "Cascadia Mono", Menlo, monospace; font-size: 17px; line-height: 1.5;
+    background: #1f2937; color: #e5e7eb; border-radius: 10px; padding: 12px 16px; margin: 4px 0 10px; white-space: pre; }
+  .laco .cm { color: #9ca3af; }
+  .laco .kw { color: #7fd3f7; }
+
+
+  /* Capa */
+  .capa { justify-content: center; background: linear-gradient(135deg, #ffffff 55%, var(--azul-claro)); }
+  .capa h1 { font-size: 40px; max-width: 680px; }
+  .capa .sub { font-size: 24px; color: var(--laranja); margin-top: 6px; font-weight: 600; }
+  .capa .autor { font-size: 26px; margin-top: 34px; font-weight: 600; }
+  .capa .inst { font-size: 20px; color: var(--cinza); margin-top: 6px; line-height: 1.5; }
+  .capa img { position: absolute; right: 50px; top: 70px; height: 580px; opacity: .9; }
+
+  .divisor { justify-content: center; background: var(--azul); color: #fff; }
+  .divisor .parte-num { font-size: 22px; letter-spacing: 3px; color: var(--ciano); }
+  .divisor h1 { color: #fff; font-size: 48px; }
+  .divisor p { color: #dde3ef; font-size: 24px; max-width: 900px; }
+
+  /* Etiqueta da parte, número e barra de progresso */
+  .etiqueta { position: absolute; top: 22px; right: 112px; font-size: 13px; letter-spacing: 1.5px;
+    color: var(--cinza); text-transform: uppercase; }
+  .rodape { position: absolute; bottom: 12px; right: 26px; font-size: 14px; color: var(--cinza); }
+  .progresso { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--ciano); }
+  .divisor .etiqueta, .divisor .rodape { color: var(--azul-medio); }
+  .divisor .progresso { background: var(--laranja); }
+
+
+  /* Identidade UFES: logo no canto superior direito e detalhe ciano no título */
+  .slide img.logo { position: absolute; top: 12px; right: 22px; left: auto; height: 34px; width: auto;
+    opacity: 1; background: #fff; padding: 3px 4px; border-radius: 3px; z-index: 2; }
+  .slide.capa img.logo { top: 14px; right: 30px; height: 46px; }
+  h2 { position: relative; }
+  h2::after { content: ""; position: absolute; left: 0; bottom: -3px; width: 72px; height: 3px; background: var(--ciano); }
+
+  .defs { font-size: 16px; color: var(--cinza); line-height: 1.45; margin: 6px 0 0; }
+  .defs b { color: var(--azul); font-weight: 600; }
+  table.filtros td, table.filtros th { font-size: 18px; padding: 6px 10px; }
+  table.filtros td:first-child { text-align: left; color: var(--cinza); }
+
+  .sumario { display: grid; grid-template-columns: 250px minmax(0,1fr); column-gap: 26px; margin-top: 4px; }
+  .sumario > div { padding: 11px 0; border-bottom: 1px solid #dde3ef; }
+  .sumario .nome { font-size: 22px; font-weight: 700; color: var(--azul); display: flex; align-items: center; gap: 12px; }
+  .sumario .nome span { display: inline-flex; width: 34px; height: 34px; border-radius: 50%; background: var(--ciano);
+    color: #fff; font-size: 18px; align-items: center; justify-content: center; flex: none; }
+  .sumario .texto { font-size: 20px; line-height: 1.4; display: flex; align-items: center; }
+
+  /* Notas do apresentador (tecla N) */
+  aside.notas { display: none; }
+  #painel-notas { position: fixed; left: 0; right: 0; bottom: 0; max-height: 34vh; overflow: auto;
+    background: rgba(17, 24, 39, .94); color: #f3f4f6; font-size: 17px; line-height: 1.45;
+    padding: 12px 22px 16px; display: none; z-index: 10; }
+  #painel-notas.aberto { display: block; }
+  #painel-notas .topo { color: #7fd3f7; font-size: 14px; margin-bottom: 6px; }
+
+  #ajuda { position: fixed; bottom: 8px; left: 12px; color: #9a9a9a; font-size: 12px; z-index: 5; }
+
+  svg text { font-family: "Ufes Sans", "Segoe UI", Roboto, Arial, sans-serif; }
+
+  @media print {
+    html, body { overflow: visible; background: #fff; height: auto; }
+    #palco { position: static; transform: none !important; width: auto; height: auto; }
+    .slide { display: flex !important; position: relative; width: 1280px; height: 720px;
+      page-break-after: always; break-after: page; }
+    #ajuda, #painel-notas { display: none !important; }
+    @page { size: 1280px 720px; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="palco">
+
+<section class="slide capa" data-parte="">
+  <h1>Identificação de Modelos de Movimento e de Ruído a partir de Dados para Fusão de Odometria por Filtro de Kalman</h1>
+  <div class="autor">Samuel Schineider Bucher</div>
+  <div class="inst">Identificação de Sistemas, 2026/02<br>
+    PPGEE, Universidade Federal do Espírito Santo</div>
+  <img src="support_files/figs/ekf_trajetoria_slide.svg" alt="Trajetória de validação">
+  <aside class="notas">[0:15] Apresentar o título. Dizer em uma frase: o trabalho usa identificação de sistemas para dar ao filtro de Kalman um modelo do robô e uma medida do quanto ele erra.</aside>
+</section>
+
+<section class="slide" data-parte="">
+  <h2>Resumo</h2>
+  <div class="sumario">
+    <div class="nome"><span>1</span>Problema</div>
+    <div class="texto">Erro acumulado ao somar odometria das rodas. O filtro de Kalman corrige esse erro com as posições do SLAM, mas precisa de um modelo do robô e de quanto esse modelo erra.</div>
+    <div class="nome"><span>2</span>Dados</div>
+    <div class="texto">Sessão de 93 min de um Segway da base NCLT.</div>
+    <div class="nome"><span>3</span>Identificação</div>
+    <div class="texto">Mínimos quadrados para o modelo de giro. Os resíduos dão a incerteza do modelo.</div>
+    <div class="nome"><span>4</span>Filtro</div>
+    <div class="texto">Dois filtros de Kalman: nominal e identificado.</div>
+    <div class="nome"><span>5</span>Resultados</div>
+    <div class="texto">O erro de posição cai de 9,39 m para 0,98 m, e o filtro identificado passa a estimar bem o tamanho do próprio erro.</div>
+    <div class="nome"><span>6</span>Fechamento</div>
+    <div class="texto">Aplicações, limitações e próximos passos.</div>
+  </div>
+  <aside class="notas">[1:00] Começar pela síntese: o problema, o que foi identificado e o resultado principal. Cada linha é uma parte da apresentação, e a etiqueta no canto superior direito mostra em que parte estamos.</aside>
+</section>
+
+<section class="slide" data-parte="1 · O problema">
+  <h2>Navegar sem GPS: somar passos acumula erro</h2>
+  <div class="colunas c-46" style="align-items:start">
+    <div>
+      <p>No túnel, o GPS some, mas o mapa do celular continua andando: ele soma velocidade e direção a cada instante. Isso se chama <strong>navegação estimada</strong>.</p>
+      <p>É como andar de olhos fechados contando passos. Os primeiros saem bem; depois de cem, você já não sabe onde está.</p>
+      <p>Robôs com rodas fazem o mesmo com os encoders das rodas através da <strong>odometria</strong>.</p>
+      <div class="caixa">O erro de cada passo se soma ao dos anteriores. A incerteza só para de crescer quando chega uma referência externa.</div>
+    </div>
+    <div>
+      <div class="figura">
+      <svg viewBox="0 0 540 380" width="100%" style="max-height:240px" aria-label="Caminho real, caminho estimado e incerteza crescente">
+        <path d="M40 320 C 170 280, 280 210, 500 130" fill="none" stroke="#5f6368" stroke-width="5"/>
+        <path d="M40 320 C 170 268, 290 170, 490 60" fill="none" stroke="#234379" stroke-width="4" stroke-dasharray="12 8"/>
+        <ellipse cx="128" cy="284" rx="10" ry="7" fill="#234379" opacity=".22"/>
+        <ellipse cx="236" cy="226" rx="22" ry="16" fill="#234379" opacity=".18"/>
+        <ellipse cx="352" cy="152" rx="38" ry="28" fill="#234379" opacity=".15"/>
+        <ellipse cx="480" cy="68" rx="56" ry="42" fill="#234379" opacity=".12"/>
+        <circle cx="40" cy="320" r="9" fill="#d53d18"/>
+        <text x="30" y="355" font-size="19" fill="#d53d18">partida</text>
+        <text x="330" y="245" font-size="19" fill="#5f6368">caminho real</text>
+        <text x="100" y="190" font-size="19" fill="#234379">caminho estimado</text>
+        <text x="372" y="40" font-size="17" fill="#234379">incerteza</text>
+      </svg>
+      </div>
+      <div class="formula" style="font-size:18px; margin:4px 0 6px">\[ \text{erro lateral} \approx \text{distância} \times \sin(\text{erro de rumo}) \]</div>
+      <table>
+        <thead><tr><th>Erro de rumo</th><th>Distância</th><th>Erro lateral</th></tr></thead>
+        <tbody>
+          <tr><td>1°</td><td>100 m</td><td>100 × 0,0175 = <strong>1,75 m</strong></td></tr>
+          <tr><td>1°</td><td>1 km</td><td><strong>17,5 m</strong></td></tr>
+        </tbody>
+      </table>
+      <div class="caixa lar">No robô deste trabalho, as rodas erram o rumo em cerca de <strong>0,74° a cada metro</strong> andado.</div>
+    </div>
+  </div>
+  <aside class="notas">[1:00] Começar pelo exemplo do celular no túnel: somar passos acumula erro, e o erro só é limitado por uma referência externa. O rumo é o pior caso, porque é integrado até virar posição: 1° de erro dá 1,75 m a cada 100 m. No nosso robô, as rodas erram 0,74° por metro, um número que vai voltar na Parte 3.</aside>
+</section>
+
+<section class="slide" data-parte="1 · O problema">
+  <h2>Motivação: o robô de teleoperação e suas duas fontes de posição</h2>
+  <p>O operador controla o robô a distância e vê um <strong>gêmeo digital</strong> dele. A posição desse gêmeo vem de duas fontes com ritmos diferentes:</p>
+  <div class="cards c2" style="margin: 6px 0 8px;">
+    <div class="card"><h3>Odometria das rodas</h3><p>Rápida e suave (20 Hz), mas acumula deriva: o "contar passos".</p></div>
+    <div class="card lar"><h3>SLAM (localização e mapeamento simultâneos)</h3><p>Precisa, mas esparsa: entrega a posição só em <strong>nós</strong>, um a cada ~3,6 s. Pode atrasar ou falhar: é o "olhar uma placa de rua".</p></div>
+  </div>
+  <svg viewBox="0 0 1150 190" width="100%" style="height:150px" aria-label="Linha do tempo das três taxas">
+    <defs><pattern id="tick" width="2.5" height="26" patternUnits="userSpaceOnUse"><rect width="1" height="26" fill="#234379"/></pattern></defs>
+    <text x="0" y="40" font-size="17" fill="#234379">Odometria (a cada 50 ms)</text>
+    <rect x="250" y="22" width="880" height="26" fill="url(#tick)"/>
+    <text x="0" y="98" font-size="17" fill="#d53d18">Nós do SLAM (a cada 3,6 s)</text>
+    <g fill="#d53d18"><circle cx="250" cy="92" r="9"/><circle cx="408" cy="92" r="9"/><circle cx="566" cy="92" r="9"/><circle cx="725" cy="92" r="9"/><circle cx="883" cy="92" r="9"/><circle cx="1042" cy="92" r="9"/></g>
+    <text x="0" y="152" font-size="17" fill="#1d1d1f">Correções do filtro (≈ 18 s)</text>
+    <g fill="#1d1d1f"><rect x="240" y="136" width="20" height="20"/><rect x="1032" y="136" width="20" height="20"/></g>
+    <line x1="250" y1="178" x2="1130" y2="178" stroke="#9aa0a6"/>
+    <g font-size="14" fill="#5f6368"><text x="244" y="190">0 s</text><text x="464" y="190">5 s</text><text x="684" y="190">10 s</text><text x="904" y="190">15 s</text><text x="1100" y="190">20 s</text></g>
+  </svg>
+  <div class="cards c2" style="margin-top: 8px;">
+    <div class="card" style="padding:12px 16px"><h3>O que é um nó</h3><p>Uma pose do robô (posição e rumo) guardada no grafo do SLAM e ajustada com laser e GPS. Nestes dados há um nó a cada ~5 m percorridos; a ~1,4 m/s, isso dá ~3,6 s.</p></div>
+    <div class="card" style="padding:12px 16px"><h3>Por que ≈ 18 s</h3><p>Escolha deste trabalho: o filtro usa 1 nó a cada 5 e guarda os outros 4 para medir o erro. A Parte 4 detalha o teste; a Parte 5 varia o intervalo de 7 a 72 s.</p></div>
+  </div>
+  <aside class="notas">[1:00] Contextualizar com o robô do laboratório. Explicar o nó: cada nó é uma pose que o SLAM guarda e otimiza; no NCLT, os nós saem a cada ~5 m (verificado nos dados: mediana de 5,0 m), e como o robô anda a ~1,4 m/s isso dá 3,6 s. Os 18 s são uma escolha do teste: 1 nó a cada 5 corrige, os outros 4 servem de prova. Em 18 s há 360 passos de odometria, 5 nós e 1 correção. Entre correções, quem manda é o modelo do robô.</aside>
+</section>
+
+<section class="slide folgado" data-parte="1 · O problema">
+  <h2>Para juntar as duas fontes, é preciso saber três coisas</h2>
+  <div class="cards c3">
+    <div class="card"><h3>1. Como o robô se move?</h3><p>Converte as velocidades das rodas em avanço \(v\) e giro \(\omega\), para prever a posição entre um nó e outro.</p><p class="pequeno">Modelo de movimento</p></div>
+    <div class="card lar"><h3>2. Quanto essa previsão erra?</h3><p>A incerteza que cresce a cada passo de predição.</p><p class="pequeno">Covariância \(Q\)</p></div>
+    <div class="card verde"><h3>3. Quanto o SLAM erra?</h3><p>A incerteza da posição de cada nó.</p><p class="pequeno">Covariância \(R\), fornecida pela base de dados</p></div>
+  </div>
+  <div class="caixa" style="margin-top: 22px;">No robô do laboratório, a fusão hoje usa regras empíricas, e o gêmeo digital salta quando chega uma correção. A ferramenta padrão para essa fusão é o <strong>filtro de Kalman</strong>: ele pesa cada fonte pela sua incerteza, e por isso precisa dos três itens acima.</div>
+  <div class="cards c2" style="margin-top: 22px;">
+    <div class="card" style="border-top-color:#a9b7cf"><h3>Abordagem nominal</h3><p>Cinemática de livro do robô diferencial, sem dinâmica nem viés, e \(Q\) arbitrado.</p></div>
+    <div class="card" style="border-top-color:#a9b7cf"><h3>Proposta</h3><p>Identificar o modelo e o \(Q\) a partir dos dados, com mínimos quadrados, escolha da estrutura e análise de resíduos.</p></div>
+  </div>
+  <aside class="notas">[0:45] Antes de mostrar o filtro, dizer o que ele precisa saber. O R vem pronto do SLAM; o modelo e o Q costumam ser escolhidos à mão: é o que chamo de abordagem nominal. A proposta é identificar os dois a partir dos dados. Fechar com a ponte: antes de identificar essas três coisas, vou mostrar como o filtro usa cada uma delas.</aside>
+</section>
+
+<section class="slide" data-parte="1 · O problema">
+  <h2>Filtro de Kalman</h2>
+  <div class="colunas" style="grid-template-columns: minmax(0,0.85fr) minmax(0,1.2fr) minmax(0,0.85fr); gap: 22px; align-items:start">
+    <div>
+      <p style="font-size:20px">Quando chega um nó, há duas estimativas da mesma posição: a <strong>predição</strong> da odometria e a <strong>medida</strong> do SLAM. O filtro faz a média ponderada das duas; quem tem a menor variância recebe o maior peso.</p>
+      <div class="formula" style="font-size:20px">\[ \begin{aligned} \hat x^+ &= (1-K)\,\hat x^- + K\,z \\ K &= \frac{P}{P+R} \\ P^+ &= (1-K)\,P \end{aligned} \]</div>
+      <p class="defs"><b>\(\hat x^-\)</b> predição, com variância \(P\) · <b>\(z\)</b> medida, com variância \(R\) · <b>\(K\)</b> ganho: o peso da medida (a predição pesa \(1-K\)) · <b>\(\hat x^+\)</b> estimativa corrigida, com variância \(P^+\)</p>
+    </div>
+    <div>
+      <table style="font-size:18px" class="kalman1d">
+        <tbody>
+          <tr><td style="text-align:left">Predição (odometria)</td><td>\(\hat x^- = 10 \text{ m}, \;\; P = 2^2 = 4 \text{ m}^2\)</td></tr>
+          <tr><td style="text-align:left">Medida (SLAM)</td><td>\(z = 12 \text{ m}, \;\; R = 1^2 = 1 \text{ m}^2\)</td></tr>
+          <tr><td style="text-align:left">Ganho</td><td>\(K = 4/(4+1) = 0{,}8\)<br><span class="pequeno">a medida pesa 0,8 e a predição 0,2</span></td></tr>
+          <tr><td style="text-align:left">Estimativa</td><td>\(\begin{aligned} \hat x^+ &= 0{,}2 \times 10 + 0{,}8 \times 12 \\ &= \mathbf{11{,}6} \text{ m} \end{aligned}\)</td></tr>
+          <tr><td style="text-align:left">Nova variância</td><td>\(P^+ = 0{,}2 \times 4 = 0{,}8 \text{ m}^2\)<br><span class="pequeno">desvio de 0,89 m</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="align-self:center">
+      <div class="figura">
+        <img src="support_files/figs/kalman_1d_slide.svg" alt="Fusão de duas gaussianas">
+        <div class="legenda">A fusão é mais precisa que cada fonte isolada</div>
+      </div>
+      <div class="caixa" style="font-size:18px; margin-top:14px">Isso só funciona se \(P\) e \(R\) forem verdadeiros. O \(P\) depende do modelo de movimento e do \(Q\): o assunto deste trabalho.</div>
+    </div>
+  </div>
+  <aside class="notas">[1:10] O filtro resolve o problema do slide anterior: no instante de um nó, há duas estimativas da posição. A estimativa final é uma média ponderada; o peso de cada uma é inversamente proporcional à variância. Na conta, a predição tem desvio de 2 m e a medida de 1 m, então a medida pesa 0,8. O resultado, 11,6 m, tem incerteza menor que as duas fontes. Isso só funciona se P e R forem verdadeiros; P depende do modelo e do Q, que são o assunto do trabalho.</aside>
+</section>
+
+<section class="slide alt" data-parte="2 · Dados">
+  <h2>Base de dados: NCLT (Universidade de Michigan)</h2>
+  <div class="colunas c-46">
+    <div>
+      <ul>
+        <li>Segway de duas rodas no campus; 27 sessões públicas</li>
+        <li>Sessão de 08/01/2012: <strong>93 min</strong>, 1,15 m/s em média</li>
+        <li>Sinais usados:
+          <ul>
+            <li>velocidades das rodas \(v^L, v^R\) (~42 Hz)</li>
+            <li>giroscópio de fibra óptica (~95 Hz)</li>
+            <li>pose de referência (SLAM)</li>
+          </ul>
+        </li>
+        <li>Reamostrado em \(T_s = 50\) ms</li>
+      </ul>
+      <div class="cards c2" style="margin-top: 14px;">
+        <div class="card"><p>Estimação</p><div class="num">62 min</div><p class="pequeno">2/3 da sessão</p></div>
+        <div class="card lar"><p>Validação</p><div class="num">31 min</div><p class="pequeno">1/3 final</p></div>
+      </div>
+    </div>
+    <div class="figura">
+      <img src="support_files/figs/sessao_mapa_slide.svg" alt="Mapa da sessão">
+      <div class="legenda">Percurso da sessão, visto de cima</div>
+    </div>
+  </div>
+  <aside class="notas">[0:35] Apresentar a base. Destacar a divisão 2/3 para estimar e 1/3 para validar: tudo o que for mostrado como resultado vem do trecho laranja, que os modelos nunca viram.</aside>
+</section>
+
+<section class="slide alt" data-parte="2 · Dados">
+  <h2>Ground Truth</h2>
+  <div class="colunas c-46">
+    <div>
+      <p>A referência do NCLT é o SLAM só nos <strong>nós do grafo</strong>, a cada 3,6 s. Entre os nós, ela foi <span class="lar">interpolada com a própria odometria</span>.</p>
+      <p>Ou seja, não podemos usar esse trecho para ajustar o modelo.</p>
+      <div class="cards c2">
+        <div class="card"><h3>Giro</h3><p>Identificado contra o <strong>giroscópio</strong>, que não depende das rodas, a 20 Hz.</p></div>
+        <div class="card lar"><h3>Avanço</h3><p>Identificado <strong>só nos nós do SLAM</strong>, onde a referência é independente.</p></div>
+      </div>
+    </div>
+    <div class="figura">
+      <img src="support_files/figs/explorar_coerencia.svg" alt="Coerência entre sensores e referência">
+      <div class="legenda">Coerência perto de 1: entre os nós, a referência repete os sensores</div>
+    </div>
+  </div>
+  <aside class="notas">[0:45] Esta é a decisão de projeto mais importante. A análise exploratória mostrou que, entre nós, a guinada da referência é praticamente o giroscópio e a velocidade é praticamente a das rodas. Por isso o giro foi identificado contra o giroscópio e o avanço só nos nós.</aside>
+</section>
+
+<section class="slide" data-parte="3 · Identificação">
+  <h2>Robô diferencial</h2>
+  <div class="colunas c-46" style="align-items:start">
+    <div class="figura">
+      <svg viewBox="0 0 470 400" width="100%" style="max-height:390px" aria-label="Robô diferencial visto de cima">
+        <rect x="125" y="140" width="220" height="150" rx="22" fill="#e9edf5" stroke="#234379" stroke-width="3"/>
+        <rect x="95" y="170" width="30" height="90" rx="6" fill="#374151"/>
+        <rect x="345" y="170" width="30" height="90" rx="6" fill="#374151"/>
+        <line x1="110" y1="165" x2="110" y2="95" stroke="#d53d18" stroke-width="5"/><polygon points="100,98 120,98 110,78" fill="#d53d18"/>
+        <line x1="360" y1="165" x2="360" y2="55" stroke="#d53d18" stroke-width="5"/><polygon points="350,58 370,58 360,38" fill="#d53d18"/>
+        <text x="58" y="88" font-size="22" fill="#d53d18">v<tspan font-size="15" dy="6">L</tspan></text>
+        <text x="372" y="60" font-size="22" fill="#d53d18">v<tspan font-size="15" dy="6">R</tspan></text>
+        <line x1="235" y1="215" x2="235" y2="120" stroke="#234379" stroke-width="5"/><polygon points="225,124 245,124 235,104" fill="#234379"/>
+        <text x="246" y="140" font-size="22" fill="#234379">v</text>
+        <path d="M 200 250 A 45 45 0 1 0 270 250" fill="none" stroke="#00702a" stroke-width="4"/>
+        <polygon points="192,240 210,252 192,262" fill="#00702a"/>
+        <text x="226" y="330" font-size="22" fill="#00702a">ω</text>
+        <line x1="110" y1="360" x2="360" y2="360" stroke="#5f6368" stroke-width="2"/>
+        <line x1="110" y1="350" x2="110" y2="370" stroke="#5f6368" stroke-width="2"/>
+        <line x1="360" y1="350" x2="360" y2="370" stroke="#5f6368" stroke-width="2"/>
+        <text x="168" y="392" font-size="20" fill="#5f6368">b (bitola)</text>
+      </svg>
+      <div class="caixa" style="width:100%">Estas duas fórmulas, com \(b\) estimado no próximo slide, são o <strong>modelo nominal</strong>.</div>
+    </div>
+    <div>
+      <p style="font-size:19px">O Segway, da base de dados NCLT analisada neste trabalho é um robô diferencial, isto é, faz curvas pela <strong>diferença de velocidade</strong> entre as rodas.</p>
+      <div class="formula" style="font-size:19px; margin:4px 0 6px">\[ \begin{aligned} v &= \frac{v^R + v^L}{2} \\ \omega &= -\frac{v^R - v^L}{b} \end{aligned} \]</div>
+      <p class="defs"><b>\(\omega\)</b> taxa de guinada: a velocidade com que o rumo \(\theta\) muda (rad/s), medida diretamente pelo giroscópio · <b>\(b\)</b> bitola, a distância efetiva entre as rodas. O sinal negativo vem da convenção de eixos do NCLT.</p>
+      <table style="font-size:17px; margin-top:4px">
+        <tbody>
+          <tr><td style="text-align:left">Rodas</td><td>\(\begin{aligned} v^R &= 1{,}10 \text{ m/s} \\ v^L &= 0{,}90 \text{ m/s} \end{aligned}\)</td></tr>
+          <tr><td style="text-align:left">Avanço</td><td>\(\begin{aligned} v &= (1{,}10 + 0{,}90)/2 \\ &= 1{,}00 \text{ m/s} \end{aligned}\)</td></tr>
+          <tr><td style="text-align:left">Giro</td><td>\(\begin{aligned} |\omega| &= 0{,}20 / 0{,}587 \\ &= 0{,}34 \text{ rad/s} \\ &\approx 19{,}5\text{°/s} \end{aligned}\)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <aside class="notas">[0:45] Definir guinada: é o giro em torno do eixo vertical; a taxa de guinada é a velocidade desse giro, e é o que o giroscópio mede. Explicar o modelo nominal com o exemplo. Uma diferença de só 0,2 m/s entre as rodas já dá quase 20 graus por segundo. O valor de b define quanto giro corresponde a cada diferença de velocidade, e precisa ser estimado.</aside>
+</section>
+
+<section class="slide" data-parte="3 · Identificação">
+  <h2>Mínimos quadrados com um parâmetro: a bitola</h2>
+  <div class="colunas c-46" style="align-items:start">
+    <div>
+      <p>Com \(c = -1/b\), o modelo vira uma regressão de um regressor só:</p>
+      <div class="formula">\[ \begin{aligned} \omega_k &= c\,\Delta v_k + e_k \\ \hat c &= \frac{\sum_k \Delta v_k\,\omega_k}{\sum_k \Delta v_k^2} \end{aligned} \]</div>
+      <div class="laco"><span class="cm"># 74 483 amostras (62 min a 20 Hz)</span>
+S_uu = 0;  S_uw = 0
+<span class="kw">para</span> k = 1 … N:
+    S_uu += Δv[k]²
+    S_uw += Δv[k]·ω[k]
+c = S_uw / S_uu;   b = −1/c</div>
+      <p class="defs"><b>\(\Delta v_k = v^R_k - v^L_k\)</b> diferença de velocidade das rodas (m/s) · <b>\(\omega_k\)</b> taxa de guinada do giroscópio (rad/s) · <b>\(e_k\)</b> erro de equação</p>
+    </div>
+    <div>
+      <table>
+        <thead><tr><th>Amostra</th><th>\(\Delta v_k\)</th><th>\(\omega_k\)</th><th>\(\Delta v_k^2\)</th><th>\(\Delta v_k\,\omega_k\)</th></tr></thead>
+        <tbody>
+          <tr><td>\(t_0 - 2\) s</td><td>0,233</td><td>−0,429</td><td>0,054</td><td>−0,100</td></tr>
+          <tr><td>\(t_0\)</td><td>0,447</td><td>−0,749</td><td>0,200</td><td>−0,335</td></tr>
+          <tr><td>\(t_0 + 2\) s</td><td>0,226</td><td>−0,437</td><td>0,051</td><td>−0,099</td></tr>
+          <tr><td>⋮</td><td>⋮</td><td>⋮</td><td>⋮</td><td>⋮</td></tr>
+          <tr class="total"><td>Soma (N)</td><td></td><td></td><td>S_uu = 521,30</td><td>S_uw = −887,95</td></tr>
+        </tbody>
+      </table>
+      <p class="defs">Três amostras de uma curva forte nos dados de estimação, a 2 s uma da outra. As duas últimas colunas são as parcelas que o laço acumula em S_uu e S_uw.</p>
+      <div class="caixa" style="text-align:center">\(\begin{aligned} \hat c &= -887{,}95 / 521{,}30 \\ &= -1{,}703 \\[4pt] b &= -1/\hat c \\ &= \mathbf{0{,}587} \text{ m} \end{aligned}\)</div>
+      <p class="pequeno" style="margin-top:8px">Cada linha sozinha daria \(b\) entre 0,52 e 0,60 m. O MQ combina todas, com mais peso nas curvas (\(\Delta v\) grande).</p>
+    </div>
+  </div>
+  <aside class="notas">[0:55] Percorrer o laço como um for: três iterações reais de uma curva da sessão, depois as somas das 74 mil amostras. Com um parâmetro, a fórmula do MQ é só uma divisão. Esse b = 0,587 m é o do modelo nominal.</aside>
+</section>
+
+<section class="slide" data-parte="3 · Identificação">
+  <h2>Viés de rumo: rodas com raios diferentes</h2>
+  <div class="colunas c-46">
+    <div>
+      <p>Uma roda um pouco maior que a outra: andando reto, as rodas "dizem" que o robô está virando, e quanto mais rápido, mais.</p>
+      <p>Esse giro falso é proporcional à velocidade de avanço. No modelo, vira um regressor extra:</p>
+      <div class="formula">\[ \omega_k = \dots + d\,v_k \]</div>
+      <div class="cards c2">
+        <div class="card"><p>\(d\) estimado</p><div class="num">0,74°/m</div><p class="pequeno">\(d = -0{,}0129\) rad/m</p></div>
+        <div class="card lar"><p>Diferença entre os raios</p><div class="num">≈ 0,8%</div><p class="pequeno">\(\Delta r / r \approx |d|\,b\)</p></div>
+      </div>
+      <p class="pequeno" style="margin-top:10px">Borenstein e Feng (1996): bitola e diâmetros diferentes são os dois erros sistemáticos típicos da odometria diferencial.</p>
+    </div>
+    <div class="figura">
+      <img src="support_files/figs/vies_rumo_slide.svg" alt="Histograma do erro de rumo entre nós">
+      <div class="legenda">Erro de rumo entre nós do SLAM, com o modelo do próximo slide (ARX): média de −0,068 rad sem o termo e −0,0006 rad com ele</div>
+    </div>
+  </div>
+  <aside class="notas">[0:55] Este é o achado principal. Os resíduos nos nós do SLAM mostravam um erro de rumo sempre do mesmo lado, cerca de −0,07 rad a cada 3,6 s. Isso é a assinatura de rodas com diâmetros diferentes. Um único parâmetro, d, centra o histograma em zero. Menos de 1% de diferença nos raios basta: pressão do pneu, desgaste ou carga.</aside>
+</section>
+
+<section class="slide" data-parte="3 · Identificação">
+  <h2>O modelo da taxa de guinada: uma predição</h2>
+  <div class="colunas c-46" style="align-items:start">
+    <div>
+      <p>O modelo prevê a própria <strong>taxa de guinada</strong> \(\omega_k\) (a saída, medida pelo giroscópio) a partir das rodas (as entradas). É um ARX, estimado por MQ; a estrutura escolhida (próximo slide) usa três valores de \(\Delta v\) e o termo de viés:</p>
+      <div class="formula" style="font-size:19px">\[ \hat\omega_k = b_1\Delta v_k + b_2\Delta v_{k-1} + b_3\Delta v_{k-2} + d\,v_k \]</div>
+      <div class="formula" style="font-size:19px">\[ \begin{aligned} \varphi_k &= [\Delta v_k\ \ \Delta v_{k-1}\ \ \Delta v_{k-2}\ \ v_k]^T \\ \hat\theta &= [b_1\ \ b_2\ \ b_3\ \ d]^T \\ &= (\Phi^T\Phi)^{-1}\Phi^T Y \end{aligned} \]</div>
+      <p class="defs"><b>\(\Delta v_{k-j}\)</b> diferença de velocidade das rodas \(j\) amostras atrás · <b>\(v_k\)</b> velocidade de avanço · <b>\(\Phi\)</b> matriz com uma linha \(\varphi_k^T\) por amostra · <b>\(Y\)</b> vetor com as medidas do giroscópio</p>
+    </div>
+    <div>
+      <p class="pequeno">Um instante real de curva na validação, com o robô a 1,59 m/s:</p>
+      <table>
+        <thead><tr><th>Regressor</th><th>Coeficiente \(\hat\theta\)</th><th>Valor em \(k\)</th><th>Produto</th></tr></thead>
+        <tbody>
+          <tr><td>\(\Delta v_k\)</td><td>\(b_1 = -2{,}150\)</td><td>−0,334</td><td>0,718</td></tr>
+          <tr><td>\(\Delta v_{k-1}\)</td><td>\(b_2 = -0{,}365\)</td><td>−0,284</td><td>0,104</td></tr>
+          <tr><td>\(\Delta v_{k-2}\)</td><td>\(b_3 = 0{,}874\)</td><td>−0,222</td><td>−0,194</td></tr>
+          <tr><td>\(v_k\)</td><td>\(d = -0{,}0129\)</td><td>1,591</td><td>−0,021</td></tr>
+          <tr class="total"><td colspan="3" style="text-align:right">\(\hat\omega_k\) (rad/s)</td><td>0,607</td></tr>
+        </tbody>
+      </table>
+      <p class="pequeno" style="margin-top:8px">Giroscópio: 0,510 rad/s · modelo nominal: 0,569 rad/s. Num instante isolado, nenhum dos dois acerta; o ganho do modelo identificado aparece no rumo acumulado ao longo do tempo.</p>
+      <div class="caixa lar">O termo \(d\,v_k\) parece pequeno: −0,02 rad/s. Numa reta de 60 s, ele soma −1,2 rad, ou seja, <strong>70° de rumo</strong>.</div>
+    </div>
+  </div>
+  <aside class="notas">[1:00] Deixar claro: o modelo é da taxa de guinada em si, não do erro dela. A saída é o giroscópio; as entradas são as rodas. Mostrar uma iteração: quatro multiplicações e uma soma. Ser honesto: num instante, o modelo identificado não está mais perto do giroscópio que o nominal. O que importa para o filtro é o erro acumulado, e é aí que o termo de viés faz diferença: 0,02 rad/s parece nada, mas em um minuto são 70 graus.</aside>
+</section>
+
+<section class="slide" data-parte="3 · Identificação">
+  <h2>Escolha da estrutura: predição um passo à frente e simulação livre</h2>
+  <div class="colunas c-46" style="align-items:start">
+    <div>
+      <div class="card" style="margin-bottom:12px"><h3>Predição um passo à frente</h3><p>Usa as saídas passadas <strong>medidas</strong> pelo giroscópio.</p></div>
+      <div class="card lar" style="margin-bottom:12px"><h3>Simulação livre</h3><p>Usa só as entradas e as <strong>próprias</strong> saídas passadas do modelo.</p></div>
+      <div class="caixa" style="margin-top:4px">O filtro não tem o giroscópio e usa o modelo em simulação. Critério: o modelo com menos parâmetros a menos de 0,5 ponto do melhor <strong>ajuste em simulação</strong>.</div>
+      <div class="formula" style="font-size:18px; margin-top:12px">\[ \text{ajuste} = 100\left(1 - \frac{\|\omega - \hat\omega\|}{\|\omega - \bar\omega\|}\right)\% \]</div>
+    </div>
+    <div>
+      <table style="font-size:18px">
+        <thead><tr><th>\(n_a\)</th><th>\(n_b\)</th><th>\(n_k\)</th><th>AIC (estimação)</th><th>Ajuste 1 passo</th><th>Ajuste simulação</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>1</td><td>0</td><td>−422 397</td><td>64,7%</td><td>64,7%</td></tr>
+          <tr><td>0</td><td>2</td><td>0</td><td>−430 789</td><td>66,4%</td><td>66,4%</td></tr>
+          <tr class="escolhido"><td>0</td><td>3</td><td>0</td><td>−440 307</td><td>68,1%</td><td>68,1%</td></tr>
+          <tr><td>0</td><td>3</td><td>1</td><td>−397 641</td><td>58,0%</td><td>58,0%</td></tr>
+          <tr><td>1</td><td>2</td><td>0</td><td>−461 342</td><td>72,0%</td><td>65,8%</td></tr>
+          <tr><td>2</td><td>2</td><td>0</td><td>−476 666</td><td>73,9%</td><td>66,9%</td></tr>
+          <tr><td>3</td><td>1</td><td>0</td><td>−482 549</td><td>75,0%</td><td>64,4%</td></tr>
+          <tr><td>3</td><td>3</td><td>0</td><td>−482 862</td><td>75,1%</td><td>65,0%</td></tr>
+        </tbody>
+      </table>
+      <p class="defs"><b>\(n_a\)</b> saídas passadas · <b>\(n_b\)</b> entradas · <b>\(n_k\)</b> atraso da entrada, em amostras. Ajuste medido na validação.</p>
+      <p style="margin-top:10px; font-size:19px">Com termos autorregressivos (\(n_a &gt; 0\)), o AIC e o ajuste 1 passo melhoram, mas a simulação piora. É o sintoma da <strong>polarização do MQ</strong> com ruído colorido: o erro dos coeficientes se acumula na simulação.</p>
+    </div>
+  </div>
+  <aside class="notas">[1:00] A predição um passo à frente usa o giroscópio medido; a simulação livre só usa as entradas. Como o filtro não tem o giroscópio, a escolha é pela simulação. Os modelos com na maior que zero ganham no AIC e no ajuste de um passo, mas perdem em simulação. O FIR, só com entradas, não tem esse problema. Ligar com a aula de polarização do MQ.</aside>
+</section>
+
+<section class="slide" data-parte="3 · Identificação">
+  <h2>Validação e resíduos do modelo de guinada</h2>
+  <div class="colunas c-64">
+    <div class="figura">
+      <img src="support_files/figs/arx_validacao_slide.svg" alt="Validação do ARX">
+      <div class="legenda">Taxa de guinada num trecho da validação (40 s)</div>
+    </div>
+    <div>
+      <div class="cards c2">
+        <div class="card"><p>ARX + viés</p><div class="num">68,1%</div></div>
+        <div class="card lar"><p>Uniciclo nominal</p><div class="num">63,3%</div></div>
+      </div>
+      <p class="pequeno" style="margin-top:10px">Ajuste em simulação nos dados de validação.</p>
+      <p>Bitola equivalente do ARX: \(1/|\sum b_j| = 0{,}609\) m, contra 0,587 m do nominal. A melhora vem da dinâmica e do viés.</p>
+      <div class="caixa lar"><strong>Resíduos não brancos</strong>: \(r_{ee}(1) = 0{,}48\), com 37 de 40 atrasos fora da banda de 95%. Sobra uma oscilação de ~0,5 s, provavelmente o balanço do Segway. No rumo, esses erros se compensam entre correções, e o efeito sobre o filtro é pequeno.</div>
+    </div>
+  </div>
+  <aside class="notas">[0:50] O ganho no ajuste é moderado, cinco pontos, e a bitola equivalente fica parecida com a nominal: a melhora vem da dinâmica e do viés. Na análise de resíduos, a autocorrelação mostra uma oscilação de meio segundo que o modelo não captura. Para o filtro isso pesa pouco, porque o rumo integra esses erros e eles se cancelam em poucos segundos.</aside>
+</section>
+
+<section class="slide" data-parte="3 · Identificação">
+  <h2>Fator de escala da velocidade e covariância \(Q\)</h2>
+  <p style="font-size:19px">Os dois usam os mesmos 888 intervalos entre nós consecutivos do SLAM, onde a referência é independente das rodas.</p>
+  <div class="colunas" style="align-items:start">
+    <div>
+      <h3>Quanto o robô realmente anda</h3>
+      <p style="font-size:19px">Como o velocímetro de um carro com pneu gasto, as rodas erram a distância numa proporção fixa:</p>
+      <div class="formula" style="font-size:19px">\[ \begin{aligned} v &= k_v\,\frac{v^R + v^L}{2} \\ \hat k_v &= \frac{\sum_i \mathbf d^{w\,T}_i \mathbf d^{r}_i}{\sum_i \mathbf d^{w\,T}_i \mathbf d^{w}_i} \end{aligned} \]</div>
+      <p class="defs"><b>\(\mathbf d^w_i\)</b> deslocamento entre dois nós previsto pelas rodas · <b>\(\mathbf d^r_i\)</b> deslocamento do SLAM</p>
+      <table style="font-size:18px">
+        <tbody>
+          <tr><td style="text-align:left">Um intervalo (4,6 s)</td><td>\(18{,}78 / 19{,}76 = 0{,}950\)</td></tr>
+          <tr class="total"><td style="text-align:left">888 intervalos</td><td>\(23\,120 / 24\,390 = \mathbf{0{,}948}\)</td></tr>
+        </tbody>
+      </table>
+      <div class="caixa">As rodas superestimam a distância em cerca de <strong>5%</strong>: compressão dos pneus e escorregamento.</div>
+    </div>
+    <div>
+      <h3>Quanto o modelo erra</h3>
+      <p style="font-size:19px">Um ruído branco somado a cada passo faz a variância do erro crescer com o tempo, como o erro de quem conta passos:</p>
+      <div class="formula" style="font-size:19px">\[ \begin{aligned} \operatorname{var}(r_i) &= \sigma^2\,T_s\,\Delta T_i \\ \hat\sigma^2 &= \frac{1}{M}\sum_{i=1}^{M}\frac{r_i^2}{T_s\,\Delta T_i} \end{aligned} \]</div>
+      <p class="defs"><b>\(r_i\)</b> resíduo no intervalo \(i\), por exemplo \(\mathbf r = \mathbf d^r - \hat k_v\,\mathbf d^w\) · <b>\(\Delta T_i\)</b> duração do intervalo · <b>\(M\)</b> 888 intervalos</p>
+      <div class="cards c2" style="margin-top:10px">
+        <div class="card"><p>Avanço, \(\hat\sigma_v\)</p><div class="num" style="font-size:32px">0,209</div><p class="pequeno">m/s por passo</p></div>
+        <div class="card lar"><p>Giro, \(\hat\sigma_\omega\)</p><div class="num" style="font-size:32px">0,081</div><p class="pequeno">rad/s; sem o termo de viés, 0,176</p></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notas">[1:10] Os dois parâmetros saem dos intervalos entre nós do SLAM. O fator de escala é o mesmo MQ da bitola, agora com vetores de deslocamento: um intervalo dá 0,950, os 888 dão 0,948. Para o Q: se o ruído por passo tem variância sigma ao quadrado, num intervalo de ΔT a variância acumulada é sigma² Ts ΔT; invertendo com os resíduos reais, sai o Q. No giro, sem o termo de viés o desvio seria mais que o dobro.</aside>
+</section>
+
+<section class="slide alt" data-parte="4 · Filtro">
+  <h2>O filtro de Kalman estendido: prever a cada 50 ms, corrigir nos nós</h2>
+  <div class="colunas c-46" style="align-items:start">
+    <div>
+      <div class="figura">
+      <svg viewBox="0 45 520 320" width="100%" aria-label="Ciclo de predição e correção do filtro">
+        <rect x="20" y="130" width="210" height="130" rx="16" fill="#e9edf5" stroke="#234379" stroke-width="3"/>
+        <text x="125" y="180" font-size="24" fill="#234379" text-anchor="middle" font-weight="700">Predição</text>
+        <text x="125" y="210" font-size="17" fill="#1d1d1f" text-anchor="middle">a cada 50 ms</text>
+        <text x="125" y="236" font-size="15" fill="#5f6368" text-anchor="middle">a incerteza P cresce</text>
+        <rect x="290" y="130" width="210" height="130" rx="16" fill="#fbe7e1" stroke="#d53d18" stroke-width="3"/>
+        <text x="395" y="180" font-size="24" fill="#d53d18" text-anchor="middle" font-weight="700">Correção</text>
+        <text x="395" y="210" font-size="17" fill="#1d1d1f" text-anchor="middle">a cada ~18 s</text>
+        <text x="395" y="236" font-size="15" fill="#5f6368" text-anchor="middle">a incerteza P diminui</text>
+        <path d="M 230 165 C 255 150, 265 150, 290 165" fill="none" stroke="#1d1d1f" stroke-width="2.5"/>
+        <polygon points="284,158 296,168 282,172" fill="#1d1d1f"/>
+        <path d="M 290 228 C 265 243, 255 243, 230 228" fill="none" stroke="#1d1d1f" stroke-width="2.5"/>
+        <polygon points="236,222 224,232 238,236" fill="#1d1d1f"/>
+        <path d="M 70 260 C 40 330, 210 330, 180 260" fill="none" stroke="#234379" stroke-width="2.5"/>
+        <polygon points="174,266 182,254 188,268" fill="#234379"/>
+        <text x="125" y="345" font-size="16" fill="#234379" text-anchor="middle">~360 vezes entre correções</text>
+        <text x="125" y="70" font-size="16" fill="#234379" text-anchor="middle">rodas + modelo identificado</text>
+        <text x="125" y="92" font-size="16" fill="#234379" text-anchor="middle">(v, ω, Q)</text>
+        <line x1="125" y1="100" x2="125" y2="126" stroke="#234379" stroke-width="2.5"/>
+        <text x="395" y="70" font-size="16" fill="#d53d18" text-anchor="middle">posição de um nó do SLAM</text>
+        <text x="395" y="92" font-size="16" fill="#d53d18" text-anchor="middle">(z, R)</text>
+        <line x1="395" y1="100" x2="395" y2="126" stroke="#d53d18" stroke-width="2.5"/>
+      </svg>
+      </div>
+      <p class="defs"><b>Predição</b>: \(v_k\) e \(\omega_k\) vêm das rodas, pelo modelo de movimento, e \(Q\) diz o quanto confiar neles. <b>Correção</b>: a posição do nó entra como medida \(\mathbf z\), com covariância \(R\). É a conta do slide 6, agora em duas dimensões.</p>
+      <p class="defs" style="margin-top:8px">O uniciclo é não linear no rumo \(\theta\): o EKF propaga a incerteza com as jacobianas <b>\(F_k\)</b> (em relação ao estado) e <b>\(G_k\)</b> (em relação às entradas \(v\) e \(\omega\)). <b>\(H = [I_2\ \ 0]\)</b> seleciona a posição \((x, y)\) do estado.</p>
+    </div>
+    <div>
+      <h3>Predição, a cada \(T_s\)</h3>
+      <div class="formula" style="font-size:18px">\[ \begin{aligned} x_{k+1} &= x_k + T_s\,v_k\cos\theta_k \\ y_{k+1} &= y_k + T_s\,v_k\sin\theta_k \\ \theta_{k+1} &= \theta_k + T_s\,\omega_k \\ P &\leftarrow F_k P F_k^T + G_k Q G_k^T \end{aligned} \]</div>
+      <h3>Correção, nos nós do SLAM</h3>
+      <div class="formula" style="font-size:18px">\[ \begin{aligned} \boldsymbol\nu &= \mathbf z - H\hat{\mathbf x} \\ S &= HPH^T + R \\ K &= P H^T S^{-1} \\ \hat{\mathbf x} &\leftarrow \hat{\mathbf x} + K\boldsymbol\nu \\ P &\leftarrow (I - KH)P \end{aligned} \]</div>
+      <p class="defs"><b>\(\boldsymbol\nu\)</b> inovação: a diferença entre a posição medida e a prevista · <b>\(S\)</b> covariância que o filtro espera para a inovação · <b>\(R\)</b> média das covariâncias dos nós do SLAM (desvios de 0,085 m e 0,070 m)</p>
+    </div>
+  </div>
+  <aside class="notas">[1:00] O filtro alterna dois passos. Na predição, o modelo do robô empurra o estado e a incerteza cresce; na correção, a posição do SLAM puxa de volta. Não precisa derivar: F e G linearizam o uniciclo; a inovação é o quanto a medida discorda da predição; S é o tamanho que o filtro espera para essa discordância. A comparação entre os dois é o NIS, no próximo slide.</aside>
+</section>
+
+<section class="slide alt" data-parte="4 · Filtro">
+  <h2>Como os dois filtros foram testados e avaliados</h2>
+  <div class="colunas" style="grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items:start">
+    <div>
+      <svg viewBox="0 0 600 160" width="100%" aria-label="Um a cada cinco nós corrige o filtro; os outros são de teste">
+        <line x1="40" y1="50" x2="560" y2="50" stroke="#9aa0a6" stroke-width="2"/>
+        <circle cx="40" cy="50" r="12" fill="#d53d18"/><circle cx="92" cy="50" r="9" fill="#fff" stroke="#234379" stroke-width="3"/><circle cx="144" cy="50" r="9" fill="#fff" stroke="#234379" stroke-width="3"/><circle cx="196" cy="50" r="9" fill="#fff" stroke="#234379" stroke-width="3"/><circle cx="248" cy="50" r="9" fill="#fff" stroke="#234379" stroke-width="3"/><circle cx="300" cy="50" r="12" fill="#d53d18"/><circle cx="352" cy="50" r="9" fill="#fff" stroke="#234379" stroke-width="3"/><circle cx="404" cy="50" r="9" fill="#fff" stroke="#234379" stroke-width="3"/><circle cx="456" cy="50" r="9" fill="#fff" stroke="#234379" stroke-width="3"/><circle cx="508" cy="50" r="9" fill="#fff" stroke="#234379" stroke-width="3"/><circle cx="560" cy="50" r="12" fill="#d53d18"/>
+        <path d="M 40 72 L 40 82 L 300 82 L 300 72" fill="none" stroke="#5f6368" stroke-width="2"/>
+        <text x="170" y="106" font-size="17" fill="#5f6368" text-anchor="middle">5 nós ≈ 18 s</text>
+        <circle cx="48" cy="140" r="8" fill="#d53d18"/><text x="64" y="146" font-size="17" fill="#d53d18">corrige o filtro</text>
+        <circle cx="248" cy="140" r="7" fill="#fff" stroke="#234379" stroke-width="3"/><text x="264" y="146" font-size="17" fill="#234379">teste: o filtro nunca vê</text>
+      </svg>
+      <ul style="margin-top:10px">
+        <li>Validação: 31 min e 407 nós. O 1º dá o estado inicial, 81 corrigem e <strong>325 são de teste</strong>.</li>
+        <li>Por que 1 a cada 5: sobram 4 nós de teste entre correções, e o intervalo é longo o bastante para o modelo de movimento fazer diferença. A Parte 5 varia esse intervalo de 7 a 72 s.</li>
+      </ul>
+      <div class="caixa" style="margin-top:8px"><strong>EKF nominal</strong>: uniciclo com \(b = 0{,}587\) m, \(k_v = 1\) e \(Q\) à mão. <strong>EKF identificado</strong>: ARX com o termo de viés, \(\hat k_v = 0{,}948\) e \(Q\) dos resíduos. \(R\) e estado inicial iguais: a diferença de resultado vem da identificação.</div>
+    </div>
+    <div>
+      <div class="card"><h3>Precisão: RMSE</h3><p style="font-size:18px">Erro de posição nos 325 nós de teste.</p>
+        <div class="formula" style="font-size:18px; background:#fff">\[ \text{RMSE} = \sqrt{\frac{1}{N}\sum_{i=1}^{N} \|\hat{\mathbf p}_i - \mathbf p_i\|^2} \]</div>
+        <p class="defs"><b>\(\hat{\mathbf p}_i\)</b> posição estimada pelo filtro · <b>\(\mathbf p_i\)</b> posição do nó de teste</p>
+      </div>
+      <div class="card lar" style="margin-top:12px"><h3>Consistência: NIS</h3><p style="font-size:18px">O filtro conhece o tamanho do próprio erro? O NIS compara a inovação real \(\boldsymbol\nu\) com a covariância \(S\) que o filtro esperava:</p>
+        <div class="formula" style="font-size:18px; background:#fff">\[ \text{NIS} = \boldsymbol\nu^T S^{-1}\boldsymbol\nu \]</div>
+        <p style="font-size:17px; margin:0">Com \(Q\) e \(R\) certos, o NIS segue uma qui-quadrado com 2 graus de liberdade (\(x\) e \(y\)): <strong>média 2</strong>. Acima de 2, o filtro é otimista (\(Q\) pequeno); abaixo, pessimista.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notas">[1:10] Explicar o desenho do teste: dos 407 nós da validação, o primeiro inicializa, um a cada cinco corrige, e os outros servem de prova. Os dois filtros diferem só no modelo e no Q. Duas métricas: RMSE, quanto o filtro erra nos nós que nunca viu; NIS, se o filtro sabe quanto erra. Exemplo: um GPS que mostra ± 1 m e erra 3 m é otimista. Em 1D o NIS é o erro ao quadrado dividido pela variância esperada: com as variâncias certas, dá 1 por dimensão em média, 2 em x e y.</aside>
+</section>
+
+<section class="slide alt" data-parte="4 · Filtro">
+  <h2>Um ciclo do filtro com números reais</h2>
+  <div class="colunas c-46" style="align-items:start">
+    <div>
+      <div class="caixa" style="margin-top:0; font-size:18px"><strong>Predição:</strong> o EKF identificado parte da 10ª correção da validação e prevê por 448 passos (22,4 s). Nesse tempo, o desvio em \(x\) vai de 0,08 m para 0,59 m.</div>
+      <table style="margin-top:12px">
+        <thead><tr><th></th><th>Correção no nó seguinte</th></tr></thead>
+        <tbody>
+          <tr><td style="text-align:left">Predição \(\hat{\mathbf x}^-\)</td><td>(−76,322; −368,996) m</td></tr>
+          <tr><td style="text-align:left">Nó do SLAM \(\mathbf z\)</td><td>(−76,787; −369,499) m</td></tr>
+          <tr><td style="text-align:left">Inovação \(\boldsymbol\nu = \mathbf z - H\hat{\mathbf x}^-\)</td><td>\(\|\boldsymbol\nu\| = \mathbf{0{,}68} \text{ m}\)</td></tr>
+          <tr><td style="text-align:left">Ganho em \(x\)</td><td>\(\begin{aligned} K &\approx \dfrac{0{,}353}{0{,}353 + 0{,}0072} \\ &= 0{,}98 \end{aligned}\)</td></tr>
+          <tr><td style="text-align:left">Corrigido \(\hat{\mathbf x}^+\)</td><td>(−76,769; −369,478) m</td></tr>
+          <tr><td style="text-align:left">NIS \(=\boldsymbol\nu^T S^{-1}\boldsymbol\nu\)</td><td>3,3 (média esperada: 2)</td></tr>
+        </tbody>
+      </table>
+      <div class="caixa lar">No mesmo nó, o EKF nominal errou <strong>7,5 m</strong>, com desvio esperado de uns 0,4 m: NIS = 524.</div>
+    </div>
+    <div class="figura">
+      <img src="support_files/figs/ciclo_ekf_slide.svg" alt="Um ciclo do EKF ampliado no mapa">
+      <div class="legenda">Elipses: incerteza antes da correção (2σ). Setas: o salto da correção.</div>
+    </div>
+  </div>
+  <aside class="notas">[0:55] Um ciclo real do filtro identificado nos dados de validação. Predição: 448 passos de 50 ms; a incerteza cresce e o desvio em x passa de 8 cm para quase 60 cm, que é o crescimento que o Q identificado calibra. Correção: ligar com a conta 1D do slide 6, K = P/(P+R); como P cresceu muito em 22 s e o SLAM é preciso, K fica perto de 1 e a posição corrigida fica a 2 cm do nó. O nominal, no mesmo nó, chega 7,5 m longe e muito confiante: é o salto que o operador veria no gêmeo digital.</aside>
+</section>
+
+<section class="slide" data-parte="5 · Resultados">
+  <h2>Sem correções e com uma correção a cada 18 s</h2>
+  <div class="colunas c-73">
+    <div class="figura">
+      <img src="support_files/figs/ekf_erro_slide.svg" alt="Erro de posição ao longo do tempo" style="max-height:400px">
+      <div class="legenda">Erro nos 325 nós de teste, em escala logarítmica (cada marca vale 10 vezes a anterior). Pontilhado: só odometria.</div>
+    </div>
+    <div class="figura">
+      <img src="support_files/figs/ekf_trajetoria_slide.svg" alt="Trajetória de validação" style="max-height:420px">
+    </div>
+  </div>
+  <div class="cards c3" style="margin-top:8px">
+    <div class="card lar"><p>RMSE, EKF nominal</p><div class="num">9,39 m</div></div>
+    <div class="card"><p>RMSE, EKF identificado</p><div class="num">0,98 m</div></div>
+    <div class="card verde"><p>Só odometria, sem correções</p><p style="font-size:20px">RMSE de 386 m (nominal) e 116 m (identificado)</p></div>
+  </div>
+  <aside class="notas">[0:55] As linhas pontilhadas mostram o problema da Parte 1 em dados reais: só com as rodas, as duas odometrias se perdem, a identificada erra três vezes menos, mas também cresce sem limite. Com uma correção a cada 18 s, o resultado principal: cerca de dez vezes menos erro, de forma uniforme ao longo dos 31 minutos (mediana de 4,37 para 0,52 m; máximo de 47,4 para 3,35 m). Na trajetória, o nominal faz dente de serra: o rumo deriva entre correções e é puxado de volta a cada nó.</aside>
+</section>
+
+<section class="slide" data-parte="5 · Resultados">
+  <h2>O modelo dá a precisão; o \(Q\) dá a consistência</h2>
+  <div class="colunas c-64" style="align-items:start">
+    <div>
+      <table>
+        <thead><tr><th>Modelo</th><th>\(Q\)</th><th>RMSE (m)</th><th>NIS médio</th></tr></thead>
+        <tbody>
+          <tr><td>Nominal</td><td>manual</td><td>9,39</td><td>1367</td></tr>
+          <tr><td>Nominal</td><td>identificado</td><td>5,43</td><td>114</td></tr>
+          <tr><td>Identificado</td><td>manual</td><td>0,99</td><td>7,62</td></tr>
+          <tr class="escolhido"><td>Identificado</td><td>identificado</td><td>0,98</td><td>2,95</td></tr>
+        </tbody>
+      </table>
+      <div class="cards c2" style="margin-top:16px">
+        <div class="card"><h3>Trocar o modelo</h3><p>RMSE de 9,39 para 0,99 m, mesmo com o \(Q\) manual.</p></div>
+        <div class="card lar"><h3>Trocar o \(Q\)</h3><p>NIS de 7,62 para 2,95, perto do ideal 2.</p></div>
+      </div>
+    </div>
+    <div>
+      <h3>Lendo o NIS (média esperada: 2)</h3>
+      <ul>
+        <li>NIS ≫ 2: otimista demais (\(Q\) pequeno)</li>
+        <li>NIS ≪ 2: pessimista</li>
+        <li>Nominal com \(Q\) manual: 1367; o filtro acredita numa precisão que não tem</li>
+      </ul>
+      <p class="pequeno">Com o \(Q\) manual, os erros eram cerca de \(\sqrt{7{,}62/2} \approx 2\) vezes maiores que o esperado.</p>
+    </div>
+  </div>
+  <aside class="notas">[0:55] A tabela 2x2 separa os efeitos. A linha 3 mostra que só trocar o modelo já dá a precisão. A última mostra que o Q identificado deixa o filtro honesto sobre o próprio erro. Com o modelo nominal, nenhum Q resolve: o erro é um viés, e Q descreve ruído branco.</aside>
+</section>
+
+<section class="slide" data-parte="5 · Resultados">
+  <h2>Quanto mais raro o SLAM, maior a vantagem</h2>
+  <div class="colunas c-46">
+    <div>
+      <table>
+        <thead><tr><th>Intervalo entre correções</th><th>EKF nominal</th><th>EKF identificado</th><th>Razão</th></tr></thead>
+        <tbody>
+          <tr><td>≈ 7 s</td><td>1,00 m</td><td>0,24 m</td><td>4×</td></tr>
+          <tr class="escolhido"><td>≈ 18 s</td><td>9,39 m</td><td>0,98 m</td><td>10×</td></tr>
+          <tr><td>≈ 36 s</td><td>32,1 m</td><td>3,32 m</td><td>10×</td></tr>
+          <tr><td>≈ 72 s</td><td>67,5 m</td><td>9,31 m</td><td>7×</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <p>Na prática, o SLAM atrasa ou falha:</p>
+      <ul>
+        <li>corredores longos e paredes lisas, sem textura para reconhecer</li>
+        <li>salas escuras ou pessoas na frente do sensor</li>
+        <li>atraso de rede entre o robô e o computador do SLAM</li>
+      </ul>
+      <div class="caixa">É justamente quando a correção demora que o modelo identificado mais ajuda: o gêmeo digital do operador continua no lugar certo.</div>
+    </div>
+  </div>
+  <aside class="notas">[0:35] Com correções frequentes, qualquer modelo serve; com correções raras, o modelo faz diferença de dez vezes. Dar exemplos de quando o SLAM falha na prática.</aside>
+</section>
+
+<section class="slide alt" data-parte="6 · Fechamento">
+  <h2>Aplicações e limitações</h2>
+  <div class="colunas" style="align-items:start; gap:28px">
+    <div class="card" style="padding:18px 22px">
+      <h3>Aplicações</h3>
+      <ul style="margin-top:6px">
+        <li style="font-size:19px"><strong>Robô do laboratório</strong>: teleoperação com gêmeo digital, com as poses do RTAB-Map como referência.</li>
+        <li style="font-size:19px"><strong>Cadeiras de rodas motorizadas</strong>: navegação assistida em ambientes internos, onde não há GPS.</li>
+        <li style="font-size:19px"><strong>Robôs de armazém</strong>: marcadores no chão como referência esporádica, odometria no meio do caminho.</li>
+        <li style="font-size:19px"><strong>Robôs de entrega e de limpeza</strong>: mesma cinemática diferencial, com SLAM que perde o sinal com frequência.</li>
+      </ul>
+    </div>
+    <div class="card lar" style="padding:18px 22px">
+      <h3>Limitações</h3>
+      <ul style="margin-top:6px">
+        <li style="font-size:19px"><strong>Sem excitação projetada</strong>: dados de operação normal, com a energia das rodas abaixo de 0,23 Hz. Um sinal pseudoaleatório daria estimativas mais bem condicionadas.</li>
+        <li style="font-size:19px"><strong>Referência limitada</strong>: independente dos sensores só nos nós do SLAM. Por isso o giro usou o giroscópio e a velocidade ficou num fator de escala estático.</li>
+        <li style="font-size:19px"><strong>SLAM processado depois</strong>: correções melhores que as de um SLAM em tempo real.</li>
+        <li style="font-size:19px"><strong>Erros não brancos</strong>: sobra uma dinâmica de ~0,5 s nos resíduos e um erro lento em \(x\) na inovação do filtro. Próximo passo: modelo de ruído (ARMAX, erro de saída) ou variáveis instrumentais.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notas">[1:00] Generalizar sem exagerar: o procedimento só exige odometria e uma referência de vez em quando. A aplicação direta é o robô de teleoperação do laboratório; o viés muda com desgaste e calibragem dos pneus, então a identificação pode ser refeita periodicamente. Limitações, de forma direta: vêm principalmente dos dados públicos; no robô do laboratório dá para projetar o experimento. A inovação do filtro passou no teste de brancura em y; em x sobra uma pequena correlação.</aside>
+</section>
+
+<section class="slide alt folgado" data-parte="6 · Fechamento">
+  <h2>Conclusão</h2>
+  <div class="cards c3">
+    <div class="card"><p>Ferramentas da disciplina</p><div class="num" style="font-size:30px">MQ, estrutura, resíduos</div><p>deram o modelo de movimento e o \(Q\) do filtro, a partir de dados.</p></div>
+    <div class="card lar"><p>Um único parâmetro</p><div class="num" style="font-size:30px">\(d = 0{,}74°\)/m</div><p>o viés das rodas, revelado pelos resíduos, explicava a maior parte do erro de rumo.</p></div>
+    <div class="card verde"><p>Resultado</p><div class="num" style="font-size:30px">9,39 → 0,98 m</div><p>com NIS de 2,95: o modelo dá a precisão e o \(Q\) dá a consistência.</p></div>
+  </div>
+  <div class="caixa" style="margin-top:24px">Próximos passos: modelo de ruído para os resíduos e aplicação ao robô de teleoperação do laboratório, com um experimento de excitação projetado.</div>
+  <aside class="notas">[0:40] Três mensagens para levar. Terminar no resultado numérico e nos próximos passos.</aside>
+</section>
+
+<section class="slide" data-parte="6 · Fechamento" style="padding: 6px 12px 30px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid meet" style="width:100%; height:100%; display:block" role="img" aria-label="Mapa do trabalho">
+<defs>
+<style>
+@font-face { font-family: "Ufes Sans"; src: url("support_files/fonts/UfesSans-Regular.woff") format("woff"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Ufes Sans"; src: url("support_files/fonts/UfesSans-Italic.woff") format("woff"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "Ufes Sans"; src: url("support_files/fonts/UfesSans-Bold.woff") format("woff"); font-weight: 700; }
+@font-face { font-family: "Ufes Sans"; src: url("support_files/fonts/UfesSans-BoldItalic.woff") format("woff"); font-weight: 700; font-style: italic; }
+text { font-family: "Ufes Sans", "Segoe UI", Roboto, Arial, sans-serif; }
+</style>
+<marker id="m1e7a34" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e7a34"/></marker>
+<marker id="m234379" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#234379"/></marker>
+<marker id="mc2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+<marker id="m6b2c91" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b2c91"/></marker>
+<marker id="m6b6f76" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b6f76"/></marker>
+</defs>
+<rect width="1920" height="1080" fill="#ffffff"/>
+<text x="40" y="48.0" font-size="30" fill="#234379" font-weight="700" text-anchor="start">Mapa do trabalho</text>
+<rect x="290" y="145" width="940" height="805" rx="22" fill="#f2f3f5"/>
+<rect x="600" y="157" width="100" height="30" rx="15" fill="#111"/>
+<text x="650" y="178.0" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Etapa 1</text>
+<text x="714" y="179.0" font-size="21" fill="#3a3d42" font-weight="700" text-anchor="start">IDENTIFICAÇÃO DO MODELO DE MOVIMENTO</text>
+<rect x="1270" y="145" width="350" height="805" rx="22" fill="#f2f3f5"/>
+<rect x="1355" y="157" width="100" height="30" rx="15" fill="#111"/>
+<text x="1405" y="178.0" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Etapa 2</text>
+<text x="1598" y="179.0" font-size="21" fill="#3a3d42" font-weight="700" text-anchor="end">FILTRO (EKF)</text>
+<rect x="330" y="80" width="1270" height="46" rx="10" fill="#dff3e4" stroke="#1e7a34" stroke-width="2.4"/>
+<text x="965.0" y="109.7" font-size="19" fill="#1e7a34" font-weight="700" text-anchor="middle">Velocidades das rodas  ·  entrada dos modelos e do filtro</text>
+<rect x="330" y="978" width="1560" height="50" rx="10" fill="#dff3e4" stroke="#1e7a34" stroke-width="2.4"/>
+<text x="1110.0" y="1009.6" font-size="19" fill="#1e7a34" font-weight="700" text-anchor="middle">Nós do SLAM  ·  posição de referência e sua incerteza</text>
+<rect x="40" y="300" width="210" height="90" rx="10" fill="#dff3e4" stroke="#1e7a34" stroke-width="2.4"/>
+<text x="145.0" y="340.1" font-size="18" fill="#1e7a34" font-weight="700" text-anchor="middle">Giroscópio</text>
+<text x="145.0" y="362.6" font-size="18" fill="#1e7a34" font-weight="400" text-anchor="middle">giro medido</text>
+<rect x="330" y="212" width="150" height="54" rx="10" fill="#fde6d6" stroke="#c2410c" stroke-width="2.4"/>
+<text x="405.0" y="245.3" font-size="18" fill="#c2410c" font-weight="700" text-anchor="middle">Bitola b</text>
+<rect x="330" y="300" width="250" height="90" rx="10" fill="#e3e9f5" stroke="#234379" stroke-width="2.4"/>
+<text x="455.0" y="328.8" font-size="18" fill="#234379" font-weight="700" text-anchor="middle">Modelo nominal</text>
+<text x="455.0" y="351.3" font-size="18" fill="#234379" font-weight="400" text-anchor="middle">robô diferencial</text>
+<text x="455.0" y="373.8" font-size="18" fill="#234379" font-weight="400" text-anchor="middle">(base de comparação)</text>
+<rect x="720" y="300" width="170" height="90" rx="10" fill="#fde6d6" stroke="#c2410c" stroke-width="2.4"/>
+<text x="805.0" y="328.8" font-size="18" fill="#c2410c" font-weight="700" text-anchor="middle">Viés d</text>
+<text x="805.0" y="351.3" font-size="18" fill="#c2410c" font-weight="400" text-anchor="middle">rodas com raios</text>
+<text x="805.0" y="373.8" font-size="18" fill="#c2410c" font-weight="400" text-anchor="middle">diferentes</text>
+<rect x="945" y="252" width="260" height="380" rx="14" fill="#ffffff" stroke="#234379" stroke-width="2" stroke-dasharray="4 4"/>
+<text x="1075.0" y="278.0" font-size="17" fill="#234379" font-weight="700" text-anchor="middle">Modelo de movimento</text>
+<text x="1075.0" y="297.6" font-size="17" fill="#234379" font-weight="700" text-anchor="middle">identificado</text>
+<rect x="963" y="310" width="224" height="80" rx="10" fill="#e3e9f5" stroke="#234379" stroke-width="2.4"/>
+<text x="1075.0" y="334.7" font-size="17" fill="#234379" font-weight="700" text-anchor="middle">ARX de giro</text>
+<text x="1075.0" y="355.9" font-size="17" fill="#234379" font-weight="400" text-anchor="middle">rodas atuais e</text>
+<text x="1075.0" y="377.2" font-size="17" fill="#234379" font-weight="400" text-anchor="middle">passadas + viés</text>
+<rect x="963" y="525" width="224" height="90" rx="10" fill="#e3e9f5" stroke="#234379" stroke-width="2.4"/>
+<text x="1075.0" y="554.7" font-size="17" fill="#234379" font-weight="700" text-anchor="middle">Modelo de avanço</text>
+<text x="1075.0" y="576.0" font-size="17" fill="#234379" font-weight="400" text-anchor="middle">rodas × fator de</text>
+<text x="1075.0" y="597.2" font-size="17" fill="#234379" font-weight="400" text-anchor="middle">escala</text>
+<rect x="720" y="532" width="170" height="76" rx="10" fill="#fde6d6" stroke="#c2410c" stroke-width="2.4"/>
+<text x="805.0" y="565.0" font-size="18" fill="#c2410c" font-weight="700" text-anchor="middle">Fator de</text>
+<text x="805.0" y="587.5" font-size="18" fill="#c2410c" font-weight="700" text-anchor="middle">escala k_v</text>
+<path d="M250,345.0 L328,345.0" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<path d="M400,266 L400,298" fill="none" stroke="#c2410c" stroke-width="2.6" marker-end="url(#mc2410c)"/>
+<text x="410" y="289.0" font-size="15" fill="#6b6f76" font-weight="700" text-anchor="start" font-style="italic">mínimos quadrados</text>
+<path d="M580,345.0 L718,345.0" fill="none" stroke="#234379" stroke-width="2.6" marker-end="url(#m234379)"/>
+<text x="649" y="293.0" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">resíduos nos nós:</text>
+<text x="649" y="309.8" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">erro sempre do</text>
+<text x="649" y="326.6" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">mesmo lado</text>
+<path d="M890,350.0 L961,350.0" fill="none" stroke="#c2410c" stroke-width="2.6" marker-end="url(#mc2410c)"/>
+<text x="918" y="318.0" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">novo</text>
+<text x="918" y="334.8" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">termo</text>
+<path d="M145,390 L145,430 L1075.0,430 L1075.0,392" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<text x="540" y="422.0" font-size="14" fill="#1e7a34" font-weight="700" text-anchor="middle" font-style="italic">o giroscópio é a saída que os modelos de giro devem reproduzir</text>
+<text x="1075.0" y="470.0" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">estrutura escolhida</text>
+<text x="1075.0" y="486.8" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">por simulação livre</text>
+<text x="1075.0" y="503.6" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">e validada</text>
+<path d="M560,126 L560,298" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<path d="M1150,126 L1150,250" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<path d="M890,570 L961,570" fill="none" stroke="#c2410c" stroke-width="2.6" marker-end="url(#mc2410c)"/>
+<path d="M690,976 L690,570 L718,570" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<text x="680" y="760.0" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="end" font-style="italic">mínimos</text>
+<text x="680" y="776.8" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="end" font-style="italic">quadrados</text>
+<text x="680" y="793.6" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="end" font-style="italic">nos nós</text>
+<rect x="720" y="700" width="170" height="80" rx="10" fill="#fde6d6" stroke="#c2410c" stroke-width="2.4"/>
+<text x="805.0" y="735.3" font-size="17" fill="#c2410c" font-weight="700" text-anchor="middle">Covariância Q</text>
+<text x="805.0" y="756.6" font-size="17" fill="#c2410c" font-weight="400" text-anchor="middle">erro do modelo</text>
+<rect x="963" y="820" width="224" height="80" rx="10" fill="#fde6d6" stroke="#c2410c" stroke-width="2.4"/>
+<text x="1075.0" y="855.3" font-size="17" fill="#c2410c" font-weight="700" text-anchor="middle">Covariância R</text>
+<text x="1075.0" y="876.6" font-size="17" fill="#c2410c" font-weight="400" text-anchor="middle">incerteza do SLAM</text>
+<path d="M1000,632 L1000,668 L805,668 L805,698" fill="none" stroke="#234379" stroke-width="2.6" marker-end="url(#m234379)"/>
+<text x="905" y="660.0" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="middle" font-style="italic">resíduos entre nós</text>
+<path d="M1075,976 L1075,902" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<text x="1085" y="945.0" font-size="14" fill="#6b6f76" font-weight="700" text-anchor="start" font-style="italic">fornecida pela base</text>
+<rect x="330" y="700" width="265" height="200" rx="10" fill="#ffffff" stroke="#6b6f76" stroke-width="2.4" stroke-dasharray="8 6"/>
+<text x="462.5" y="742.2" font-size="17" fill="#6b6f76" font-weight="700" text-anchor="middle">Por que nos nós?</text>
+<text x="462.5" y="763.5" font-size="17" fill="#6b6f76" font-weight="400" text-anchor="middle">entre os nós, a</text>
+<text x="462.5" y="784.7" font-size="17" fill="#6b6f76" font-weight="400" text-anchor="middle">referência foi</text>
+<text x="462.5" y="806.0" font-size="17" fill="#6b6f76" font-weight="400" text-anchor="middle">construída com a</text>
+<text x="462.5" y="827.2" font-size="17" fill="#6b6f76" font-weight="400" text-anchor="middle">própria odometria;</text>
+<text x="462.5" y="848.5" font-size="17" fill="#6b6f76" font-weight="400" text-anchor="middle">só nos nós ela é</text>
+<text x="462.5" y="869.7" font-size="17" fill="#6b6f76" font-weight="400" text-anchor="middle">independente</text>
+<rect x="1300" y="300" width="290" height="100" rx="10" fill="#e3e9f5" stroke="#234379" stroke-width="2.4"/>
+<text x="1445.0" y="333.8" font-size="18" fill="#234379" font-weight="700" text-anchor="middle">Predição</text>
+<text x="1445.0" y="356.3" font-size="18" fill="#234379" font-weight="400" text-anchor="middle">a posição avança;</text>
+<text x="1445.0" y="378.8" font-size="18" fill="#234379" font-weight="400" text-anchor="middle">a incerteza cresce</text>
+<rect x="1300" y="620" width="290" height="110" rx="10" fill="#e3e9f5" stroke="#234379" stroke-width="2.4"/>
+<text x="1445.0" y="658.8" font-size="18" fill="#234379" font-weight="700" text-anchor="middle">Correção</text>
+<text x="1445.0" y="681.3" font-size="18" fill="#234379" font-weight="400" text-anchor="middle">média ponderada pelas</text>
+<text x="1445.0" y="703.8" font-size="18" fill="#234379" font-weight="400" text-anchor="middle">incertezas</text>
+<path d="M1330,126 L1330,298" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<text x="1338" y="220.0" font-size="14" fill="#1e7a34" font-weight="700" text-anchor="start" font-style="italic">rodas</text>
+<path d="M1205,345 L1298,345" fill="none" stroke="#234379" stroke-width="2.6" marker-end="url(#m234379)"/>
+<text x="1250" y="336.0" font-size="14" fill="#234379" font-weight="700" text-anchor="middle" font-style="italic">modelo</text>
+<path d="M890,740 L1250,740 L1250,380 L1298,380" fill="none" stroke="#c2410c" stroke-width="2.6" marker-end="url(#mc2410c)"/>
+<text x="1242" y="560.0" font-size="16" fill="#c2410c" font-weight="700" text-anchor="end" font-style="italic">Q</text>
+<path d="M1187,860 L1262,860 L1262,690 L1298,690" fill="none" stroke="#c2410c" stroke-width="2.6" marker-end="url(#mc2410c)"/>
+<text x="1270" y="800.0" font-size="16" fill="#c2410c" font-weight="700" text-anchor="start" font-style="italic">R</text>
+<path d="M1445,976 L1445,732" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<text x="1453" y="900.0" font-size="14" fill="#1e7a34" font-weight="700" text-anchor="start" font-style="italic">posição do nó</text>
+<text x="1453" y="916.8" font-size="14" fill="#1e7a34" font-weight="700" text-anchor="start" font-style="italic">(1 a cada 5)</text>
+<path d="M1380,400 L1380,618" fill="none" stroke="#234379" stroke-width="2.6" marker-end="url(#m234379)"/>
+<text x="1372" y="510.0" font-size="14" fill="#234379" font-weight="700" text-anchor="end" font-style="italic">chega</text>
+<text x="1372" y="526.8" font-size="14" fill="#234379" font-weight="700" text-anchor="end" font-style="italic">um nó</text>
+<path d="M1530,620 L1530,402" fill="none" stroke="#234379" stroke-width="2.6" marker-end="url(#m234379)"/>
+<text x="1538" y="500.0" font-size="14" fill="#234379" font-weight="700" text-anchor="start" font-style="italic">estado</text>
+<text x="1538" y="516.8" font-size="14" fill="#234379" font-weight="700" text-anchor="start" font-style="italic">corrigido</text>
+<rect x="1680" y="615" width="200" height="120" rx="10" fill="#efe4f6" stroke="#6b2c91" stroke-width="2.4"/>
+<text x="1780.0" y="670.0" font-size="18" fill="#6b2c91" font-weight="700" text-anchor="middle">Posição estimada</text>
+<text x="1780.0" y="692.5" font-size="18" fill="#6b2c91" font-weight="400" text-anchor="middle">e sua incerteza</text>
+<path d="M1590,675 L1678,675" fill="none" stroke="#6b2c91" stroke-width="2.6" marker-end="url(#m6b2c91)"/>
+<rect x="1660" y="765" width="230" height="185" rx="22" fill="#f2f3f5"/>
+<rect x="1682" y="777" width="100" height="30" rx="15" fill="#111"/>
+<text x="1732" y="798.0" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Etapa 3</text>
+<text x="1796" y="799.0" font-size="21" fill="#3a3d42" font-weight="700" text-anchor="start"></text>
+<rect x="1680" y="812" width="200" height="124" rx="10" fill="#efe4f6" stroke="#6b2c91" stroke-width="2.4"/>
+<text x="1780.0" y="849.6" font-size="16" fill="#6b2c91" font-weight="700" text-anchor="middle">Avaliação</text>
+<text x="1780.0" y="869.6" font-size="16" fill="#6b2c91" font-weight="400" text-anchor="middle">nominal × identificado</text>
+<text x="1780.0" y="889.6" font-size="16" fill="#6b2c91" font-weight="400" text-anchor="middle">precisão (RMSE)</text>
+<text x="1780.0" y="909.6" font-size="16" fill="#6b2c91" font-weight="400" text-anchor="middle">consistência (NIS)</text>
+<path d="M1840,735 L1840,810" fill="none" stroke="#6b2c91" stroke-width="2.6" marker-end="url(#m6b2c91)"/>
+<path d="M1860,976 L1860,938" fill="none" stroke="#1e7a34" stroke-width="2.6" marker-end="url(#m1e7a34)"/>
+<text x="1852" y="965.0" font-size="13" fill="#1e7a34" font-weight="700" text-anchor="end" font-style="italic">nós de teste</text>
+<text x="1680" y="160.0" font-size="20" fill="#3a3d42" font-weight="700" text-anchor="start">Legenda</text>
+<rect x="1680" y="182" width="40" height="32" rx="7" fill="#dff3e4" stroke="#1e7a34" stroke-width="2.4"/>
+<text x="1732" y="204.0" font-size="17" fill="#1e7a34" font-weight="700" text-anchor="start">Entrada (dados)</text>
+<rect x="1680" y="234" width="40" height="32" rx="7" fill="#e3e9f5" stroke="#234379" stroke-width="2.4"/>
+<text x="1732" y="256.0" font-size="17" fill="#234379" font-weight="700" text-anchor="start">Modelo</text>
+<rect x="1680" y="286" width="40" height="32" rx="7" fill="#fde6d6" stroke="#c2410c" stroke-width="2.4"/>
+<text x="1732" y="308.0" font-size="17" fill="#c2410c" font-weight="700" text-anchor="start">Parâmetro</text>
+<rect x="1680" y="338" width="40" height="32" rx="7" fill="#efe4f6" stroke="#6b2c91" stroke-width="2.4"/>
+<text x="1732" y="360.0" font-size="17" fill="#6b2c91" font-weight="700" text-anchor="start">Saída</text>
+<text x="1680" y="404.0" font-size="15" fill="#6b6f76" font-weight="400" text-anchor="start" font-style="italic">Texto cinza nas setas:</text>
+<text x="1680" y="422.8" font-size="15" fill="#6b6f76" font-weight="400" text-anchor="start" font-style="italic">como cada parâmetro</text>
+<text x="1680" y="441.5" font-size="15" fill="#6b6f76" font-weight="400" text-anchor="start" font-style="italic">foi obtido</text>
+</svg>
+  <aside class="notas">[opcional] Se houver tempo, percorrer o mapa da esquerda para a direita: entradas em verde, modelos em azul, parâmetros em laranja, saídas em roxo. Etapa 1, identificação; etapa 2, filtro; etapa 3, avaliação. Se não houver tempo, só citar que o mapa resume o trabalho e passar para as perguntas.</aside>
+</section>
+
+<section class="slide divisor" data-parte="">
+  <div class="parte-num">OBRIGADO</div>
+  <h1>Perguntas?</h1>
+  <p>Samuel Schineider Bucher · samuel.bucher@edu.ufes.br</p>
+  <aside class="notas">Abrir para perguntas.</aside>
+</section>
+
+</div>
+<div id="painel-notas"><div class="topo" id="topo-notas"></div><div id="texto-notas"></div></div>
+<div id="ajuda">← → / espaço: avançar · N: notas e cronômetro · F: tela cheia · Ctrl+P: PDF</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let atual = 0;
+  let inicio = Date.now();
+
+  // Etiqueta da parte, número do slide e barra de progresso
+  slides.forEach((s, i) => {
+    const l = document.createElement('img'); l.className = 'logo'; l.src = 'support_files/logo_ufes.svg'; l.alt = 'Ufes'; s.appendChild(l);
+    if (i === 0) return;
+    const parte = s.dataset.parte;
+    if (parte) { const e = document.createElement('div'); e.className = 'etiqueta'; e.textContent = 'Parte ' + parte; if (parte === 'Apêndice') e.textContent = 'Apêndice'; s.appendChild(e); }
+    const r = document.createElement('div'); r.className = 'rodape'; r.textContent = (i + 1) + ' / ' + slides.length; s.appendChild(r);
+    const p = document.createElement('div'); p.className = 'progresso'; p.style.width = ((i + 1) / slides.length * 100) + '%'; s.appendChild(p);
+  });
+
+  function mostrar(i) {
+    atual = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, k) => s.classList.toggle('ativo', k === atual));
+    try { history.replaceState(null, '', '#' + (atual + 1)); } catch (e) {}
+    atualizarNotas();
+  }
+
+  function avancar() { if (atual < slides.length - 1) mostrar(atual + 1); }
+
+  function voltar() { if (atual > 0) mostrar(atual - 1); }
+
+  function atualizarNotas() {
+    const n = slides[atual].querySelector('aside.notas');
+    document.getElementById('texto-notas').textContent = n ? n.textContent : '';
+  }
+
+  function relogio() {
+    const s = Math.floor((Date.now() - inicio) / 1000);
+    const mm = String(Math.floor(s / 60)).padStart(2, '0'), ss = String(s % 60).padStart(2, '0');
+    document.getElementById('topo-notas').textContent = 'Slide ' + (atual + 1) + ' de ' + slides.length + ' · tempo decorrido ' + mm + ':' + ss + ' · tecla R zera o cronômetro';
+  }
+  setInterval(relogio, 1000);
+
+  function escalar() {
+    const palco = document.getElementById('palco');
+    const esc = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    palco.style.transform = 'translate(-50%, -50%) scale(' + esc + ')';
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter', 'ArrowDown'].includes(e.key)) { e.preventDefault(); avancar(); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(e.key)) { e.preventDefault(); voltar(); }
+    else if (e.key === 'Home') mostrar(0);
+    else if (e.key === 'End') mostrar(slides.length - 1);
+    else if (e.key === 'n' || e.key === 'N') document.getElementById('painel-notas').classList.toggle('aberto');
+    else if (e.key === 'r' || e.key === 'R') { inicio = Date.now(); relogio(); }
+    else if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen();
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#painel-notas')) return;
+    if (e.clientX > window.innerWidth / 2) avancar(); else voltar();
+  });
+  window.addEventListener('resize', escalar);
+
+  window.addEventListener('DOMContentLoaded', () => {
+    if (window.renderMathInElement) {
+      renderMathInElement(document.body, {
+        delimiters: [{left: '\\[', right: '\\]', display: true},
+                     {left: '\\(', right: '\\)', display: false}]
+      });
+    }
+  });
+
+  const inicial = parseInt(location.hash.slice(1), 10);
+  mostrar(Number.isFinite(inicial) ? inicial - 1 : 0);
+  escalar();
+</script>
+</body>
+</html>
